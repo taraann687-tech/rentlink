@@ -15,6 +15,7 @@ import { Pagination } from "@/components/pagination";
 import { PropertyCard } from "@/components/property-card";
 import { PropertyMap } from "@/components/map/property-map";
 import { MobileFilters, PropertyFilters } from "@/components/property-filters";
+import { SaveSearchButton } from "@/components/save-search-button";
 import { getCurrentUser } from "@/lib/auth";
 import { getFavoriteIds, parseSearchParams, searchMapPins, searchProperties } from "@/lib/queries";
 import { PROPERTY_TYPES, SORT_OPTIONS, propertyTypeLabel } from "@/lib/constants";
@@ -48,6 +49,19 @@ export default async function PropertiesPage({
   const href = (updates: Record<string, string | number | string[] | null | undefined>) => {
     const query = buildQueryString(current, updates);
     return `/properties${query ? `?${query}` : ""}`;
+  };
+
+  // Plain subset of the current filters, persisted for saved-search alerts.
+  const savedSearchFilters: Record<string, string | string[] | undefined> = {
+    ...(filters.town ? { town: filters.town } : {}),
+    ...(filters.estate ? { estate: filters.estate } : {}),
+    ...(filters.type ? { type: filters.type } : {}),
+    ...(filters.minRent ? { minRent: String(filters.minRent) } : {}),
+    ...(filters.maxRent ? { maxRent: String(filters.maxRent) } : {}),
+    ...(filters.bedrooms != null ? { bedrooms: String(filters.bedrooms) } : {}),
+    ...(filters.q ? { q: filters.q } : {}),
+    ...(filters.verified ? { verified: "1" } : {}),
+    ...(filters.amenities.length ? { amenities: filters.amenities } : {}),
   };
 
   const activeChips: Array<{ label: string; updates: Record<string, string | string[] | null> }> = [];
@@ -187,7 +201,11 @@ export default async function PropertiesPage({
                   </span>{" "}
                   of {results.total}
                 </span>
-                <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                <div className="flex items-center gap-2">
+                  {user && user.role !== "ADMIN" && (
+                    <SaveSearchButton filtersJson={JSON.stringify(savedSearchFilters)} />
+                  )}
+                  <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
                   <span className="mr-1 hidden text-[11px] font-medium uppercase tracking-wide text-slate-400 sm:inline">
                     Sort
                   </span>
@@ -205,6 +223,7 @@ export default async function PropertiesPage({
                       {option.label}
                     </Link>
                   ))}
+                  </div>
                 </div>
               </div>
             </div>

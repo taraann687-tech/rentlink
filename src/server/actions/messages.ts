@@ -6,7 +6,7 @@ import prisma from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { fieldErrors, messageSchema, replySchema } from "@/lib/validators";
-import { notify } from "@/lib/notify";
+import { notifyAndEmail } from "@/server/email";
 import type { ActionState } from "@/lib/action-state";
 
 export async function startConversationAction(
@@ -64,11 +64,16 @@ export async function startConversationAction(
     },
   });
 
-  await notify(property.landlordId, {
-    type: "MESSAGE",
-    title: `New inquiry from ${user.name}`,
-    body: property.title,
-    link: `/landlord/messages/${conversation.id}`,
+  await notifyAndEmail({
+    userId: property.landlordId,
+    subject: `New inquiry about "${property.title}" from ${user.name}`,
+    text: `${user.name} sent an inquiry about your listing "${property.title}".\n\n“${parsed.data.body}”\n\nOpen the inquiry in your dashboard to reply: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/landlord/messages/${conversation.id}`,
+    notification: {
+      type: "MESSAGE",
+      title: `New inquiry from ${user.name}`,
+      body: property.title,
+      link: `/landlord/messages/${conversation.id}`,
+    },
   });
 
   revalidatePath("/landlord/messages");
@@ -130,10 +135,15 @@ export async function replyAction(_prev: ActionState, formData: FormData): Promi
   const recipientPath =
     recipientId === conversation.landlordId ? "/landlord/messages" : "/dashboard/messages";
 
-  await notify(recipientId, {
-    type: "MESSAGE",
-    title: `New message from ${user.name}`,
-    link: `${recipientPath}/${conversation.id}`,
+  await notifyAndEmail({
+    userId: recipientId,
+    subject: `New message from ${user.name} on RentLink`,
+    text: `${user.name} replied: “${parsed.data.body}”\n\nOpen the conversation: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}${recipientPath}/${conversation.id}`,
+    notification: {
+      type: "MESSAGE",
+      title: `New message from ${user.name}`,
+      link: `${recipientPath}/${conversation.id}`,
+    },
   });
 
   revalidatePath(`/dashboard/messages/${conversation.id}`);

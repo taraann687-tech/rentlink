@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ContactForm } from "@/components/forms/contact-form";
 
 export const metadata: Metadata = {
   title: "Contact RentLink Kenya",
@@ -116,6 +117,24 @@ export default function ContactPage() {
             </a>
           ))}
         </div>
+
+        {/* Write-to-us form (full width) */}
+        <section className="mt-8">
+          <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
+                <Mail className="size-5 text-brand" /> Send us a message
+              </h2>
+              <p className="mt-1 max-w-lg text-[12.5px] leading-6 text-slate-500">
+                Prefer writing over calls? Fill this in and our Nairobi team will reply within one
+                working day.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <ContactForm />
+            </div>
+          </div>
+        </section>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <section>

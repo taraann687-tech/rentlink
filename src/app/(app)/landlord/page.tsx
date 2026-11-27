@@ -24,10 +24,17 @@ import { listingStatusLabel } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Landlord dashboard" };
 
+import { ViewsChart } from "@/components/landlord/views-chart";
+
+/** YYYY-MM-DD (UTC) n days ago — matches the PropertyViewDaily `date` format. */
+function utcDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
 export default async function LandlordDashboard() {
   const user = await requireRole("LANDLORD", "ADMIN");
 
-  const [listings, conversations, pendingViewings, profile, viewsAggregate, unread] =
+  const [listings, conversations, pendingViewings, profile, viewsAggregate, unread, viewsDaily] =
     await Promise.all([
       prisma.property.findMany({
         where: { landlordId: user.id, deletedAt: null },
@@ -67,6 +74,14 @@ export default async function LandlordDashboard() {
           conversation: { landlordId: user.id },
         },
       }),
+      prisma.propertyViewDaily.groupBy({
+        by: ["date"],
+        where: {
+          date: { gte: utcDaysAgo(14) },
+          property: { landlordId: user.id, deletedAt: null },
+        },
+        _sum: { count: true },
+      }),
     ]);
 
   const availableCount = listings.filter((listing) => listing.status === "AVAILABLE").length;
@@ -74,6 +89,18 @@ export default async function LandlordDashboard() {
     listings.length > 0
       ? Math.round(listings.reduce((sum, listing) => sum + listing.rent, 0) / listings.length)
       : 0;
+
+  // Fill a continuous 14-day series (missing days → 0) for the trend chart.
+  const viewsByDate = new Map(viewsDaily.map((row) => [row.date, row._sum.count ?? 0]));
+  const chartData: Array<{ label: string; views: number }> = [];
+  let viewsTotal = 0;
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86_400_000);
+    const key = d.toISOString().slice(0, 10);
+    const count = viewsByDate.get(key) ?? 0;
+    viewsTotal += count;
+    chartData.push({ label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), views: count });
+  }
 
   return (
     <div className="space-y-7">
@@ -149,6 +176,26 @@ export default async function LandlordDashboard() {
           hint="Awaiting your response"
         />
       </div>
+
+      {/* Views trend */}
+      <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="eyebrow mb-1">Performance</p>
+            <h2 className="font-display text-base font-semibold text-ink">Listing views</h2>
+          </div>
+          <Link href="/landlord/plans" className="text-[12px] font-semibold text-brand hover:underline">
+            Boost with Featured →
+          </Link>
+        </div>
+        {viewsTotal > 0 ? (
+          <ViewsChart data={chartData} total={viewsTotal} />
+        ) : (
+          <p className="mt-3 rounded-xl bg-canvas p-4 text-[12px] leading-6 text-slate-500">
+            Views start counting from today — share your listing link and watch this chart fill up.
+          </p>
+        )}
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <section className="rounded-2xl border border-line bg-white p-5 shadow-card">

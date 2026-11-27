@@ -65,10 +65,19 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
 ### Platform
 - Internal messaging with unread counts, per-property threads, secure access
 - Viewing appointment lifecycle (PENDING → ACCEPTED/REJECTED → COMPLETED/CANCELLED)
-- In-app notifications for messages, viewings, moderation and verification
+- In-app notifications for messages, viewings, moderation and verification —
+  **plus optional email** (Resend) on the moments that matter (new inquiry, viewing
+  confirmed, listing approved, landlord verified)
+- **Saved-search alerts** — tenants save any filter set and get notified (daily cron)
+  when new listings match
+- **Public contact form** with rate limiting → admin contact inbox
+- **Admin audit-log viewer** for every sensitive action
+- **Landlord analytics** — daily view tallies and a 14-day trend chart
+- **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)
+- **JSON-LD structured data** on listings for Google rich results
 - Security hardening: bcrypt, HTTP-only session cookies with rotating tokens,
-  server-side RBAC, Zod validation everywhere, rate limiting on sensitive endpoints,
-  magic-byte image validation, security headers
+  server-side RBAC, Zod validation everywhere, rate limiting (in-memory locally,
+  **Upstash Redis** in production), magic-byte image validation, security headers
 - SEO: per-listing metadata, canonical URLs, `sitemap.xml`, `robots.txt`, slug URLs
   (`/properties/<slug>`)
 
@@ -133,6 +142,11 @@ See `.env.example` for the annotated list. The essentials:
 | `STORAGE_DRIVER`        | –        | `local` (default) or `supabase`                                         |
 | `SUPABASE_*`            | –        | Supabase URL / service-role key / bucket when driver is supabase        |
 | `MPESA_*`               | –        | Daraja credentials — leave blank to keep payments disabled              |
+| `RESEND_API_KEY` / `RESEND_FROM` | – | Optional transactional email (new inquiry, viewing, moderation)        |
+| `CONTACT_TO`            | –        | Inbox email for contact-form submissions                                |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | – | Optional distributed rate limiting                      |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | – | Optional error monitoring                                    |
+| `CRON_SECRET`           | –        | Protects `/api/cron/*` scheduled jobs                                   |
 | `SEED_ADMIN_*`          | –        | Credentials for the seeded admin account                                |
 
 The service-role key and all `MPESA_*` secrets are **server-only** — they are read in

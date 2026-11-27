@@ -3,28 +3,33 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5MB
-const ALLOWED_MIME: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
+const MAX_BYTES = 5 * 1024 * 1024; // 5MB raw upload
+const MAX_DIMENSION = 1600; // longest edge in px
+const WEBP_QUALITY = 82;
+
+// Accepted input types (validated by both declared MIME and magic bytes).
+const ALLOWED_INPUT_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+]);
 
 export class UploadError extends Error {}
 
 /**
- * Validate an uploaded image. Returns the file extension.
- * We validate both the declared MIME type and the magic bytes so a renamed
- * executable cannot be stored as an image.
+ * Validate an uploaded image and re-encode it to a compressed WebP (max 1600px,
+ * quality 82). Output is ~60–75% smaller than a typical phone JPEG, which makes
+ * listing pages dramatically faster on mobile data and cheaper to serve.
  */
-function validateImage(file: File): string {
+function validateImage(file: File): void {
   if (!file || file.size === 0) throw new UploadError("The image file is empty.");
   if (file.size > MAX_BYTES) throw new UploadError("Each image must be 5MB or smaller.");
-  const ext = ALLOWED_MIME[file.type];
-  if (!ext) throw new UploadError("Only JPG, PNG, WebP or AVIF images are allowed.");
-  return ext;
+  if (!ALLOWED_INPUT_MIME.has(file.type)) {
+    throw new UploadError("Only JPG, PNG, WebP or AVIF images are allowed.");
+  }
 }
 
 async function assertMagicBytes(file: File) {
@@ -34,25 +39,39 @@ async function assertMagicBytes(file: File) {
   const isWebp =
     head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 &&
     head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
-  const isAvif =
-    head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70;
+  const isAvif = head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70;
   if (!isJpeg && !isPng && !isWebp && !isAvif) {
     throw new UploadError("The uploaded file does not look like a valid image.");
   }
 }
 
-async function uploadToLocal(file: File, ext: string): Promise<string> {
+/** Re-encode to WebP, clamped to MAX_DIMENSION. Returns the bytes to store. */
+async function encodeWebp(file: File): Promise<Buffer> {
+  const input = Buffer.from(await file.arrayBuffer());
+  const image = sharp(input, { failOn: "error" }).rotate().webp({ quality: WEBP_QUALITY });
+  const meta = await sharp(input, { failOn: "error" }).metadata();
+  const longest = Math.max(meta.width ?? 0, meta.height ?? 0);
+  if (longest > MAX_DIMENSION) {
+    const scale = MAX_DIMENSION / longest;
+    image.resize(Math.round((meta.width ?? 0) * scale), Math.round((meta.height ?? 0) * scale), {
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+  }
+  return image.toBuffer();
+}
+
+async function uploadToLocal(bytes: Buffer): Promise<string> {
   const now = new Date();
   const folder = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const dir = path.join(process.cwd(), "public", "uploads", folder);
   await mkdir(dir, { recursive: true });
-  const filename = `${randomUUID()}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(dir, filename), buffer);
+  const filename = `${randomUUID()}.webp`;
+  await writeFile(path.join(dir, filename), bytes);
   return `/uploads/${folder}/${filename}`;
 }
 
-async function uploadToSupabase(file: File, ext: string): Promise<string> {
+async function uploadToSupabase(bytes: Buffer): Promise<string> {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const bucket = process.env.SUPABASE_STORAGE_BUCKET ?? "property-images";
@@ -62,15 +81,15 @@ async function uploadToSupabase(file: File, ext: string): Promise<string> {
     );
   }
   const now = new Date();
-  const objectPath = `properties/${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}/${randomUUID()}.${ext}`;
+  const objectPath = `properties/${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}/${randomUUID()}.webp`;
   const res = await fetch(`${base}/storage/v1/object/${bucket}/${objectPath}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${key}`,
-      "Content-Type": file.type,
+      "Content-Type": "image/webp",
       "x-upsert": "false",
     },
-    body: Buffer.from(await file.arrayBuffer()),
+    body: new Uint8Array(bytes),
   });
   if (!res.ok) {
     throw new UploadError("Image upload failed. Please try again.");
@@ -79,16 +98,17 @@ async function uploadToSupabase(file: File, ext: string): Promise<string> {
 }
 
 /**
- * Store a validated image and return its public URL.
+ * Validate, compress and store an image; returns the public URL.
  * Driver is chosen with STORAGE_DRIVER (local | supabase).
  */
 export async function saveImage(file: File): Promise<string> {
-  const ext = validateImage(file);
+  validateImage(file);
   await assertMagicBytes(file);
+  const bytes = await encodeWebp(file);
   if (process.env.STORAGE_DRIVER === "supabase") {
-    return uploadToSupabase(file, ext);
+    return uploadToSupabase(bytes);
   }
-  return uploadToLocal(file, ext);
+  return uploadToLocal(bytes);
 }
 
 export async function saveImages(files: File[]): Promise<string[]> {

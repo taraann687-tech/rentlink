@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
+  BellRing,
   CalendarClock,
   Heart,
   Mail,
@@ -9,6 +10,7 @@ import {
   MessageSquare,
   Search,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,15 +21,17 @@ import { requireRole } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { propertyCardInclude } from "@/lib/types";
 import { getFavoriteIds } from "@/lib/queries";
-import { formatDate, timeAgo } from "@/lib/utils";
+import { formatDate, formatKes, timeAgo } from "@/lib/utils";
 import { getConversationSummaries } from "@/lib/messaging";
+import { deleteSavedSearchAction } from "@/server/actions/saved-searches";
+import { propertyTypeLabel } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Tenant dashboard" };
 
 export default async function TenantDashboard() {
   const user = await requireRole("TENANT");
 
-  const [savedCount, unreadCount, viewings, conversations, recommended, favoriteIds] =
+  const [savedCount, unreadCount, viewings, conversations, recommended, favoriteIds, savedSearches] =
     await Promise.all([
       prisma.favorite.count({ where: { userId: user.id } }),
       prisma.message.count({
@@ -67,6 +71,11 @@ export default async function TenantDashboard() {
         take: 3,
       }),
       getFavoriteIds(user.id),
+      prisma.savedSearch.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, filters: true, lastNotifiedAt: true },
+      }),
     ]);
 
   const upcomingViewings = viewings.filter(
@@ -261,6 +270,70 @@ export default async function TenantDashboard() {
           </div>
         )}
       </section>
+
+      {/* Saved searches — alert subscription */}
+      {savedSearches.length > 0 && (
+        <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-base font-semibold text-ink">Saved searches</h2>
+              <p className="text-[12px] text-slate-500">
+                We notify you when new listings match. Manage them below.
+              </p>
+            </div>
+            <BellRing className="size-4 text-slate-400" />
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {savedSearches.map((search) => {
+              const filters = JSON.parse(search.filters) as Record<string, string | string[] | undefined>;
+              const query = Object.entries(filters)
+                .flatMap(([key, value]) =>
+                  Array.isArray(value) ? value.map((v) => `${key}=${encodeURIComponent(v)}`) : [`${key}=${encodeURIComponent(String(value))}`],
+                )
+                .join("&");
+              return (
+                <li key={search.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/properties${query ? `?${query}` : ""}`}
+                      className="truncate text-[13.5px] font-semibold text-ink hover:text-brand"
+                    >
+                      {search.name || summarizeFilters(filters) || "All properties"}
+                    </Link>
+                    <p className="truncate text-[11.5px] text-slate-500">
+                      {summarizeFilters(filters) || "Any town, any price"}{" "}
+                      {search.lastNotifiedAt ? `· alerted ${timeAgo(search.lastNotifiedAt)}` : "· awaiting matches"}
+                    </p>
+                  </div>
+                  <form action={deleteSavedSearchAction}>
+                    <input type="hidden" name="id" value={search.id} />
+                    <Button type="submit" variant="ghost" size="sm" className="text-slate-400 hover:text-red-600">
+                      <Trash2 className="size-3.5" /> Remove
+                    </Button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 border-t border-line pt-3 text-[11px] leading-5 text-slate-400">
+            Alerts are scanned daily. Tip: pair a saved search with an email on file so we can
+            reach you even when you are away.
+          </p>
+        </section>
+      )}
     </div>
   );
+}
+
+/** Compact human-readable summary of a saved filter set. */
+function summarizeFilters(filters: Record<string, string | string[] | undefined>): string {
+  const parts: string[] = [];
+  if (filters.town) parts.push(String(filters.town));
+  if (filters.type) parts.push(propertyTypeLabel(String(filters.type)));
+  if (filters.minRent) parts.push(`from ${formatKes(Number(filters.minRent))}`);
+  if (filters.maxRent) parts.push(`up to ${formatKes(Number(filters.maxRent))}`);
+  if (filters.bedrooms) parts.push(`${filters.bedrooms}+ beds`);
+  const amenities = filters.amenities;
+  if (Array.isArray(amenities) && amenities.length > 0) parts.push(amenities.join(", "));
+  return parts.join(" · ");
 }

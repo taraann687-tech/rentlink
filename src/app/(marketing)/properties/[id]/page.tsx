@@ -145,6 +145,15 @@ export default async function PropertyDetailPage({ params }: Props) {
       where: { id: property.id },
       data: { views: { increment: 1 } },
     }).catch(() => {});
+    // Daily tally for landlord analytics charts (UTC YYYY-MM-DD).
+    const today = new Date().toISOString().slice(0, 10);
+    await prisma.propertyViewDaily
+      .upsert({
+        where: { propertyId_date: { propertyId: property.id, date: today } },
+        create: { propertyId: property.id, date: today, count: 1 },
+        update: { count: { increment: 1 } },
+      })
+      .catch(() => {});
   }
 
   const coords = publicCoords({
@@ -193,6 +202,37 @@ export default async function PropertyDetailPage({ params }: Props) {
 
   return (
     <div className="bg-canvas pb-16">
+      {/* JSON-LD structured data — Google rich results for rentals */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": property.propertyType === "COMMERCIAL" ? "Office" : property.bedrooms > 1 ? "ApartmentComplex" : "Apartment",
+            name: property.title,
+            description: property.description.slice(0, 480),
+            image: property.images.map((img) => img.url),
+            url: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/properties/${property.slug}`,
+            numberOfBedrooms: property.bedrooms,
+            numberOfBathroomsTotal: property.bathrooms,
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: property.town,
+              addressRegion: "Kiambu/Nairobi",
+              addressCountry: "KE",
+            },
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "KES",
+              price: property.rent,
+              availability: property.status === "AVAILABLE" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+              validFrom: property.createdAt.toISOString(),
+              url: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/properties/${property.slug}`,
+            },
+            dateModified: property.updatedAt.toISOString(),
+          }),
+        }}
+      />
       <div className="container-page py-5 sm:py-7">
         <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-400">
           <Link href="/" className="hover:text-brand">

@@ -42,6 +42,7 @@ model User {
   reportsResolved      Report[]              @relation("Resolver")
   notifications        Notification[]
   subscriptions        Subscription[]
+  savedSearches        SavedSearch[]
   verificationRequests VerificationRequest[] @relation("VerificationLandlord")
   auditLogs            AuditLog[]
 
@@ -131,6 +132,7 @@ model Property {
   conversations   Conversation[]
   viewings        Viewing[]
   reports         Report[]
+  viewDaily       PropertyViewDaily[]
 
   @@index([town])
   @@index([estate])
@@ -348,4 +350,46 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([actorId])
+}
+
+/// Visitor/tenant messages submitted through the public contact form.
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  topic     String? // General | Report | Landlord | Safety
+  body      String
+  status    String   @default("NEW") // NEW | REPLIED | ARCHIVED
+  replyTo   String?
+  ip        String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// A tenant's saved search filters, used for new-listing alerts.
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String?
+  filters   String   @default("{}") // JSON encoded SearchFilters subset
+  lastNotifiedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Daily view tallies per listing, powering landlord analytics charts.
+model PropertyViewDaily {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  date       String   // YYYY-MM-DD (UTC)
+  count      Int      @default(0)
+
+  @@unique([propertyId, date])
+  @@index([date])
 }

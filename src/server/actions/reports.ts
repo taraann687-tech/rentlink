@@ -96,41 +96,6 @@ export async function reportPropertyAction(
   };
 }
 
-export async function contactSupportAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const parsed = contactSchema.safeParse({
-    name: formData.get("name"),
-    email: formData.get("email"),
-    subject: formData.get("subject"),
-    message: formData.get("message"),
-  });
-
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message: "Please fix the highlighted fields.",
-      fieldErrors: fieldErrors(parsed.error),
-    };
-  }
-
-  const user = await getCurrentUser();
-  // Persist the message so it is never silently dropped. Admins see it in the
-  // admin console; the payload is truncated and stored as an audit entry.
-  await audit({
-    actorId: user?.id ?? null,
-    action: "SUPPORT_MESSAGE",
-    targetType: "Support",
-    meta: { ...parsed.data },
-  });
-
-  return {
-    status: "success",
-    message: "Thanks for reaching out — our team replies within one business day.",
-  };
-}
-
 export async function markAllReadAction(): Promise<void> {
   const user = await requireUser();
   await prisma.notification.updateMany({

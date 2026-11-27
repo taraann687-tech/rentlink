@@ -108,6 +108,12 @@ npx tsx prisma/seed.ts    # OPTIONAL — only if you want demo listings in prod
    SUPABASE_SERVICE_ROLE_KEY=<project → Settings → API → service_role — KEEP SERVER-ONLY>
    SUPABASE_STORAGE_BUCKET=property-images
    # Leave the MPESA_* block EMPTY until you hold Daraja credentials.
+   # Optional, add when you have the free keys:
+   # RESEND_API_KEY + RESEND_FROM        → transactional email (new inquiry, viewing, moderation)
+   # CONTACT_TO                          → team inbox for contact-form messages
+   # UPSTASH_REDIS_REST_URL/TOKEN        → distributed rate limiting
+   # SENTRY_DSN + NEXT_PUBLIC_SENTRY_DSN → error monitoring
+   # CRON_SECRET                         → protects /api/cron/* (used by the two Vercel Crons below)
    ```
 
    `next.config.mjs` already whitelists `*.supabase.co` images and raises the
@@ -126,6 +132,10 @@ npx tsx prisma/seed.ts    # OPTIONAL — only if you want demo listings in prod
 | Listing | open any card | slug URL, gallery, landlord block |
 | Sitemap | `/sitemap.xml` | lists live listings |
 | Webhook | `POST /api/payments/mpesa/callback` with empty body | `503` (payments off) |
+| Cron guard | `GET /api/cron/cleanup` without token | `403` |
+| Contact | `/contact` → submit the form | lands in `/admin/inbox` as NEW |
+| Audit | `/admin/audit` | lists actions, searchable |
+| Saved search | search page → *Save this search* | appears on tenant dashboard |
 | Login | seeded `admin@rentlink.co.ke` | admin dashboard renders |
 | Upload | landlord → Add property → upload 2–3 photos | files land in `property-images` |
 
@@ -141,15 +151,14 @@ like `app.rentlink.co.ke`). Update the DNS CNAME at your registrar to point at
 
 ## Step 7 — post-launch hardening checklist
 
-- [ ] **Rotate everything**: generate a fresh `AUTH_SECRET`; delete seeded demo
+- [ ] **Rotate everything**: generate a fresh `AUTH_SECRET` and a `CRON_SECRET`; delete seeded demo
       accounts from the production DB (or never seeded).
-- [ ] Move rate limiting to Upstash Redis (in-memory limiter resets per serverless
-      instance). `src/lib/rate-limit.ts` is the only file to change.
-- [ ] Add Sentry (free tier) for error monitoring.
-- [ ] Point a cron (Vercel Cron) at session/expiry cleanup.
+- [ ] Add the free keys to activate what is already wired: `RESEND_API_KEY`/`RESEND_FROM`
+      (email), `UPSTASH_REDIS_REST_URL`/`TOKEN` (distributed rate limits), `SENTRY_DSN` (monitoring).
+- [ ] Confirm the two Vercel Crons (`/api/cron/cleanup` 03:00, `/api/cron/alerts` 09:00) run —
+      check the Cron tab under project settings.
 - [ ] When you receive **Daraja credentials**: set `MPESA_*` env vars and the plans
       page checkout goes live (see README → Monetisation & M-Pesa).
-- [ ] Consider `resend` for transactional email (new inquiry / viewing accepted).
 
 ---
 

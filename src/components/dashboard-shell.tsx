@@ -16,6 +16,7 @@ import {
   Menu,
   MessageSquare,
   Plus,
+  ScrollText,
   Search,
   Settings,
   ShieldCheck,
@@ -47,8 +48,9 @@ function navFor(role: string, unread: number, pendingViewings: number): NavItem[
       { label: "Listings", href: "/admin/listings", icon: Building2 },
       { label: "Users", href: "/admin/users", icon: UserRound },
       { label: "Reports", href: "/admin/reports", icon: ShieldCheck },
+      { label: "Inbox", href: "/admin/inbox", icon: Mail },
       { label: "Categories", href: "/admin/categories", icon: Settings },
-      { label: "Messages", href: "/dashboard/messages", icon: Mail, badge: unread },
+      { label: "Audit log", href: "/admin/audit", icon: ScrollText },
     ];
   }
   return [

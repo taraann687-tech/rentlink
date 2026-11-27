@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { fieldErrors, viewingSchema } from "@/lib/validators";
 import { notify } from "@/lib/notify";
+import { notifyAndEmail } from "@/server/email";
 import { formatDate } from "@/lib/utils";
 import type { ActionState } from "@/lib/action-state";
 
@@ -75,11 +76,16 @@ export async function createViewingAction(
     },
   });
 
-  await notify(property.landlordId, {
-    type: "VIEWING",
-    title: `Viewing request for ${property.title}`,
-    body: `${user.name} requested ${formatDate(requestedDate)} · ${parsed.data.timeSlot}`,
-    link: "/landlord/viewings",
+  await notifyAndEmail({
+    userId: property.landlordId,
+    subject: `Viewing request for "${property.title}"`,
+    text: `${user.name} requested to view your property "${property.title}" on ${formatDate(requestedDate)} at ${parsed.data.timeSlot}.${parsed.data.message ? `\n\nTheir note: “${parsed.data.message}”` : ""}\n\nAccept or decline in your dashboard: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/landlord/viewings`,
+    notification: {
+      type: "VIEWING",
+      title: `Viewing request for ${property.title}`,
+      body: `${user.name} requested ${formatDate(requestedDate)} · ${parsed.data.timeSlot}`,
+      link: "/landlord/viewings",
+    },
   });
 
   revalidatePath("/dashboard/viewings");
@@ -116,11 +122,16 @@ export async function respondViewingAction(formData: FormData): Promise<void> {
     },
   });
 
-  await notify(viewing.tenant.id, {
-    type: "VIEWING",
-    title: decision === "ACCEPTED" ? "Viewing confirmed" : "Viewing request declined",
-    body: `${viewing.property.title} · ${formatDate(viewing.requestedDate)} ${viewing.timeSlot}`,
-    link: "/dashboard/viewings",
+  await notifyAndEmail({
+    userId: viewing.tenant.id,
+    subject: decision === "ACCEPTED" ? "Your viewing is confirmed 🎉" : "Viewing request declined",
+    text: `The landlord ${decision === "ACCEPTED" ? "confirmed" : "declined"} your viewing request for "${viewing.property.title}" on ${formatDate(viewing.requestedDate)} at ${viewing.timeSlot}.${note ? `\n\nTheir note: “${note}”` : ""}\n\nSee your viewings: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/dashboard/viewings`,
+    notification: {
+      type: "VIEWING",
+      title: decision === "ACCEPTED" ? "Viewing confirmed" : "Viewing request declined",
+      body: `${viewing.property.title} · ${formatDate(viewing.requestedDate)} ${viewing.timeSlot}`,
+      link: "/dashboard/viewings",
+    },
   });
 
   revalidatePath("/landlord/viewings");

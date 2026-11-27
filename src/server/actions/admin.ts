@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/notify";
+import { notifyAndEmail } from "@/server/email";
 import { slugify } from "@/lib/utils";
 
 const REVALIDATE = ["/admin", "/admin/listings", "/admin/users", "/admin/reports", "/properties"];
@@ -30,11 +31,16 @@ export async function adminListingAction(formData: FormData): Promise<void> {
         where: { id: propertyId },
         data: { listingStatus: "APPROVED", rejectionReason: null },
       });
-      await notify(property.landlordId, {
-        type: "LISTING",
-        title: "Your listing is live",
-        body: property.title,
-        link: `/properties/${propertyId}`,
+      await notifyAndEmail({
+        userId: property.landlordId,
+        subject: `Your listing is live: ${property.title}`,
+        text: `Great news — your listing "${property.title}" has been approved and is now visible to tenants.\n\nView it: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/properties/${propertyId}`,
+        notification: {
+          type: "LISTING",
+          title: "Your listing is live",
+          body: property.title,
+          link: `/properties/${propertyId}`,
+        },
       });
       break;
     }
@@ -43,11 +49,16 @@ export async function adminListingAction(formData: FormData): Promise<void> {
         where: { id: propertyId },
         data: { listingStatus: "REJECTED", rejectionReason: reason || "Does not meet listing guidelines" },
       });
-      await notify(property.landlordId, {
-        type: "LISTING",
-        title: "Your listing needs changes",
-        body: reason || "Please review the listing guidelines and resubmit.",
-        link: `/landlord/properties/${propertyId}/edit`,
+      await notifyAndEmail({
+        userId: property.landlordId,
+        subject: `Your listing needs changes: ${property.title}`,
+        text: `Your listing "${property.title}" was not approved.\n\nReason: ${reason || "Please review the listing guidelines and resubmit."}\n\nEdit and resubmit: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/landlord/properties/${propertyId}/edit`,
+        notification: {
+          type: "LISTING",
+          title: "Your listing needs changes",
+          body: reason || "Please review the listing guidelines and resubmit.",
+          link: `/landlord/properties/${propertyId}/edit`,
+        },
       });
       break;
     }
@@ -61,11 +72,16 @@ export async function adminListingAction(formData: FormData): Promise<void> {
           rejectionReason: reason || "Removed by moderation",
         },
       });
-      await notify(property.landlordId, {
-        type: "LISTING",
-        title: "Your listing was removed",
-        body: reason || "The listing was removed for violating our guidelines.",
-        link: "/landlord/listings",
+      await notifyAndEmail({
+        userId: property.landlordId,
+        subject: `Your listing was removed: ${property.title}`,
+        text: `Your listing "${property.title}" was removed by our moderation team.\n\nReason: ${reason || "The listing was removed for violating our guidelines."}`,
+        notification: {
+          type: "LISTING",
+          title: "Your listing was removed",
+          body: reason || "The listing was removed for violating our guidelines.",
+          link: "/landlord/listings",
+        },
       });
       break;
     }
@@ -145,11 +161,16 @@ export async function adminUserAction(formData: FormData): Promise<void> {
           reviewedAt: new Date(),
         },
       });
-      await notify(userId, {
-        type: "VERIFICATION",
-        title: "You are a verified landlord",
-        body: "Your listings now show the verified badge.",
-        link: "/landlord",
+      await notifyAndEmail({
+        userId,
+        subject: "You are now a verified landlord on RentLink",
+        text: "Congratulations — your landlord account has been verified. Your listings now carry the verified badge, which builds tenant trust and increases inquiries.",
+        notification: {
+          type: "VERIFICATION",
+          title: "You are a verified landlord",
+          body: "Your listings now show the verified badge.",
+          link: "/landlord",
+        },
       });
       break;
     }

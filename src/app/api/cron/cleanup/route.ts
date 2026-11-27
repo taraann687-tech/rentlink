@@ -40,11 +40,18 @@ export async function GET(request: NextRequest) {
     where: { createdAt: { lt: new Date(Date.now() - 545 * 24 * 60 * 60 * 1000) } },
   });
 
+  // Expired featured placements go back to normal.
+  const expiredFeatured = await prisma.property.updateMany({
+    where: { featured: true, featuredUntil: { lt: now } },
+    data: { featured: false, featuredUntil: null },
+  });
+
   return NextResponse.json({
     ok: true,
     expiredSessions: expiredSessions.count,
     staleSubscriptions: staleSubscriptions.count,
     purgedListings: purgedListings.count,
     oldAuditLogs: oldAuditLogs.count,
+    expiredFeatured: expiredFeatured.count,
   });
 }

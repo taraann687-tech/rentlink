@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BadgeCheck,
   Bell,
   Building2,
   CalendarClock,
@@ -48,6 +49,7 @@ function navFor(role: string, unread: number, pendingViewings: number): NavItem[
       { label: "Listings", href: "/admin/listings", icon: Building2 },
       { label: "Users", href: "/admin/users", icon: UserRound },
       { label: "Reports", href: "/admin/reports", icon: ShieldCheck },
+      { label: "Verifications", href: "/admin/verifications", icon: BadgeCheck },
       { label: "Inbox", href: "/admin/inbox", icon: Mail },
       { label: "Categories", href: "/admin/categories", icon: Settings },
       { label: "Audit log", href: "/admin/audit", icon: ScrollText },

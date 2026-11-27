@@ -173,14 +173,27 @@ export async function requestVerificationAction(formData: FormData): Promise<voi
   if (user.role !== "LANDLORD") return;
 
   const note = String(formData.get("note") ?? "").slice(0, 500);
+  const file = formData.get("document");
+
   const existing = await prisma.verificationRequest.findFirst({
     where: { landlordId: user.id, status: "PENDING" },
     select: { id: true },
   });
   if (existing) return;
 
+  // Store the document (ID / title deed photo) in the private bucket.
+  let documentUrl: string | null = null;
+  if (file instanceof File && file.size > 0) {
+    try {
+      const { saveVerificationDocument } = await import("@/lib/storage");
+      documentUrl = await saveVerificationDocument(file);
+    } catch (error) {
+      console.error("verification document upload failed", error);
+    }
+  }
+
   await prisma.verificationRequest.create({
-    data: { landlordId: user.id, note: note || null },
+    data: { landlordId: user.id, note: note || null, documentUrl },
   });
 
   const admins = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true } });

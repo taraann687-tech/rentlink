@@ -195,6 +195,81 @@ export async function adminUserAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/users");
 }
 
+/** Admin: approve or reject a landlord verification request. */
+export async function adminVerificationAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const id = String(formData.get("verificationId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const note = String(formData.get("note") ?? "").slice(0, 400);
+  if (!["approve", "reject"].includes(decision)) return;
+
+  const request = await prisma.verificationRequest.findUnique({
+    where: { id },
+    include: { landlord: { select: { id: true, name: true } } },
+  });
+  if (!request || request.status !== "PENDING") return;
+
+  if (decision === "approve") {
+    await prisma.$transaction([
+      prisma.verificationRequest.update({
+        where: { id },
+        data: {
+          status: "APPROVED",
+          reviewNote: note || "Verified by administrator",
+          reviewedAt: new Date(),
+        },
+      }),
+      prisma.landlordProfile.upsert({
+        where: { userId: request.landlordId },
+        create: { userId: request.landlordId, verified: true, verifiedAt: new Date() },
+        update: { verified: true, verifiedAt: new Date() },
+      }),
+    ]);
+    await notifyAndEmail({
+      userId: request.landlordId,
+      subject: "You are now a verified landlord on RentLink",
+      text: "Your identity documents were reviewed and approved. Your listings now carry the verified badge.",
+      notification: {
+        type: "VERIFICATION",
+        title: "You are a verified landlord",
+        body: "Your documents were approved.",
+        link: "/landlord",
+      },
+    });
+  } else {
+    await prisma.verificationRequest.update({
+      where: { id },
+      data: {
+        status: "REJECTED",
+        reviewNote: note || "Documents could not be verified",
+        reviewedAt: new Date(),
+      },
+    });
+    await notifyAndEmail({
+      userId: request.landlordId,
+      subject: "Your verification request needs attention",
+      text: `We could not verify your documents.${note ? `\n\nReason: ${note}` : ""}\n\nYou can submit a new request from your account page.`,
+      notification: {
+        type: "VERIFICATION",
+        title: "Verification not approved",
+        body: note || "Please resubmit with clearer documents.",
+        link: "/account",
+      },
+    });
+  }
+
+  await audit({
+    actorId: admin.id,
+    action: `VERIFICATION_${decision.toUpperCase()}`,
+    targetType: "VerificationRequest",
+    targetId: id,
+    meta: { landlordId: request.landlordId },
+  });
+
+  await refresh();
+  revalidatePath("/admin/verifications");
+}
+
 export async function adminReportAction(formData: FormData): Promise<void> {
   const admin = await requireRole("ADMIN");
   const reportId = String(formData.get("reportId") ?? "");

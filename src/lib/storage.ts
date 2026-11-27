@@ -97,6 +97,54 @@ async function uploadToSupabase(bytes: Buffer): Promise<string> {
   return `${base}/storage/v1/object/public/${bucket}/${objectPath}`;
 }
 
+const DOCUMENT_BUCKET = "verification-docs";
+
+/**
+ * Store a landlord verification document (ID / title deed photo) in the
+ * PRIVATE bucket and return its object path (never a public URL).
+ */
+export async function saveVerificationDocument(file: File): Promise<string> {
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) {
+    throw new UploadError("Document storage is not configured.");
+  }
+  validateImage(file);
+  await assertMagicBytes(file);
+  const bytes = await encodeWebp(file);
+  const objectPath = `verification/${new Date().getFullYear()}/${randomUUID()}.webp`;
+  const res = await fetch(`${base}/storage/v1/object/${DOCUMENT_BUCKET}/${objectPath}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "image/webp",
+      "x-upsert": "false",
+    },
+    body: new Uint8Array(bytes),
+  });
+  if (!res.ok) throw new UploadError("Document upload failed. Please try again.");
+  return objectPath;
+}
+
+/** Short-lived signed URL so only admins can view a stored document. */
+export async function createDocumentSignedUrl(objectPath: string): Promise<string | null> {
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return null;
+  try {
+    const res = await fetch(`${base}/storage/v1/object/sign/${DOCUMENT_BUCKET}/${objectPath}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { signedURL?: string };
+    return data.signedURL ? `${base}/storage/v1${data.signedURL}` : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Validate, compress and store an image; returns the public URL.
  * Driver is chosen with STORAGE_DRIVER (local | supabase).

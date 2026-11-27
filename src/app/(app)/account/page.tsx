@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Clock, Mail, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Clock, Mail, ShieldCheck, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
@@ -123,11 +123,22 @@ export default async function AccountPage() {
                   days.
                 </div>
               ) : (
-                <form action={requestVerificationAction} className="mt-3 space-y-2.5">
+                <form action={requestVerificationAction} className="mt-3 space-y-2.5" encType="multipart/form-data">
                   <p className="text-[12px] leading-5 text-slate-500">
                     Submit your details for manual review. Verified landlords get an identity badge
                     and can offer WhatsApp contact.
                   </p>
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line bg-canvas px-4 py-5 text-center transition hover:border-brand/40 hover:bg-brand-50/40">
+                    <Upload className="size-5 text-brand" />
+                    <span className="text-[12px] font-semibold text-ink">Upload ID or title deed photo</span>
+                    <span className="text-[10.5px] text-slate-400">JPG, PNG or WebP · max 5MB · stored privately</span>
+                    <input
+                      type="file"
+                      name="document"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="hidden"
+                    />
+                  </label>
                   <Textarea
                     name="note"
                     rows={3}
@@ -141,8 +152,7 @@ export default async function AccountPage() {
                     Request verification
                   </button>
                   <p className="text-[10.5px] text-slate-400">
-                    Never send original documents by email — our team will contact you with secure
-                    upload instructions.
+                    Documents are stored privately and only visible to our verification team.
                   </p>
                 </form>
               )}

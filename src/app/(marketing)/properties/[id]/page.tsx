@@ -143,7 +143,7 @@ export default async function PropertyDetailPage({ params }: Props) {
       where: { landlordId: property.landlordId },
       _avg: { rating: true },
       _count: { _all: true },
-    }),
+    }).catch(() => ({ _avg: { rating: null }, _count: { _all: 0 } })),
   ]);
 
   if (!isOwner) {

@@ -65,7 +65,7 @@ export default async function LandlordProfilePage({ params }: Props) {
       where: { landlordId: id },
       include: { reviewer: { select: { id: true, name: true, avatarUrl: true } } },
       orderBy: { createdAt: "desc" },
-    }),
+    }).catch(() => []),
     getFavoriteIds(me?.id),
   ]);
 

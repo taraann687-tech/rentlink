@@ -189,23 +189,24 @@ listings (`deletedAt`).
 
 ---
 
-## Demo accounts
+## Demo accounts (development only)
 
-Created by `npm run db:seed`. Password for every account: **`RentLink@2026`**
+Created by `npm run db:seed` **in your local SQLite database**. Password for every
+seeded account: **`RentLink@2026`**
 
 | Role      | Email                          | Notes                                            |
 | --------- | ------------------------------ | ------------------------------------------------ |
 | Admin     | `admin@rentlink.co.ke`         | Moderation dashboards, overrides `SEED_ADMIN_*`  |
 | Landlord  | `landlord@rentlink.co.ke`      | 6 listings, verified badge, WhatsApp enabled     |
-| Landlord  | `landlord2@rentlink.co.ke`     | 5 listings, pending verification                 |
-| Landlord  | `landlord3@rentlink.co.ke`     | Empty portfolio (fresh onboarding view)          |
-| Landlord  | `agent@rentlink.co.ke`         | Suspended account — login guard demo             |
+| Landlord  | `grace@rentlink.co.ke`         | 3 listings                                       |
+| Landlord  | `peter@rentlink.co.ke`         | 2 listings, pending verification request         |
+| Landlord  | `amina@rentlink.co.ke`         | 2 listings                                       |
 | Tenant    | `tenant@rentlink.co.ke`        | Favourites, a conversation, a viewing booked     |
-| Tenant    | `tenant2@rentlink.co.ke`       | Clean slate                                      |
+| Tenant    | `wanjiru@rentlink.co.ke`       | Clean slate                                      |
 
-Seed content also includes approved / pending / rejected listings, an open report, an
-unread thread and sample notifications, so every dashboard has something to show.
-**Change or delete these accounts before going to production.**
+> **Production note:** the live deployment's demo passwords have been rotated and the
+> seeded admin account is suspended. Only the project owner's account holds ADMIN on
+> production. Never reuse the seed password in production.
 
 ---
 

@@ -162,8 +162,8 @@ like `app.rentlink.co.ke`). Update the DNS CNAME at your registrar to point at
 
 ## Step 7 — post-launch hardening checklist
 
-- [ ] **Rotate everything**: generate a fresh `AUTH_SECRET` and a `CRON_SECRET`; delete seeded demo
-      accounts from the production DB (or never seeded).
+- [x] **Rotated production secrets**: fresh `AUTH_SECRET` + `CRON_SECRET`; seeded demo
+      passwords rotated and the seeded admin suspended (owner account holds ADMIN).
 - [ ] Add the free keys to activate what is already wired: `RESEND_API_KEY`/`RESEND_FROM`
       (email), `UPSTASH_REDIS_REST_URL`/`TOKEN` (distributed rate limits), `SENTRY_DSN` (monitoring).
 - [ ] Confirm the two Vercel Crons (`/api/cron/cleanup` 03:00, `/api/cron/alerts` 09:00) run —

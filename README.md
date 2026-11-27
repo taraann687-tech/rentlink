@@ -252,6 +252,9 @@ Automated checks: `npm run typecheck` (strict) and `npm run build` (both must pa
 
 ## Deployment
 
+> **Auto-deploys from GitHub** — every push to `main` ships to
+> https://rentlink-kenya.vercel.app automatically (Vercel Git integration).
+
 A complete, step-by-step production guide — **Vercel + Supabase (Postgres + Storage),
 including exact env values, DB switch commands and post-launch hardening** — lives in
 **[`DEPLOY.md`](DEPLOY.md)**. Summary:

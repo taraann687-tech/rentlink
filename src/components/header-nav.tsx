@@ -7,11 +7,15 @@ import {
   Building2,
   CalendarClock,
   ChevronDown,
+  ChevronRight,
+  Compass,
   Heart,
+  Info,
   LayoutDashboard,
   LogOut,
   Mail,
   Menu,
+  Phone,
   Search,
   ShieldCheck,
   User as UserIcon,
@@ -33,11 +37,11 @@ import { cn } from "@/lib/utils";
 import { logoutAction } from "@/server/actions/auth";
 
 const navLinks = [
-  { label: "Find a house", href: "/properties" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "For landlords", href: "/about#landlords" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
+  { label: "Find a house", href: "/properties", icon: <Search className="size-4" /> },
+  { label: "How it works", href: "/#how-it-works", icon: <Compass className="size-4" /> },
+  { label: "For landlords", href: "/about#landlords", icon: <Building2 className="size-4" /> },
+  { label: "About", href: "/about", icon: <Info className="size-4" /> },
+  { label: "Contact", href: "/contact", icon: <Phone className="size-4" /> },
 ];
 
 function dashboardPath(user: SessionUser) {
@@ -240,80 +244,101 @@ export function HeaderNav({
             className="absolute inset-0 animate-fade-in bg-ink/40 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm animate-in slide-in-from-right flex-col bg-white shadow-lift duration-300">
-            <div className="flex h-16 items-center justify-between border-b border-line px-5">
+          <div className="absolute inset-y-0 right-0 flex w-[86%] max-w-sm animate-in slide-in-from-right flex-col bg-white shadow-lift duration-300">
+            {/* Header */}
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
               <Logo />
               <button
                 onClick={() => setMobileOpen(false)}
-                className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
                 aria-label="Close menu"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-5">
+
+            <div className="flex-1 overflow-y-auto px-4 py-4">
               {user && (
-                <div className="mb-4 flex items-center gap-3 rounded-xl bg-canvas p-3">
-                  <Avatar name={user.name} src={user.avatarUrl} />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border border-line bg-canvas/60 p-3.5">
+                  <Avatar name={user.name} src={user.avatarUrl} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink">{user.name}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
                   </div>
                 </div>
               )}
-              <nav className="space-y-1">
+
+              <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Explore
+              </p>
+              <nav className="space-y-0.5">
                 {navLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="flex items-center justify-between rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-canvas"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand"
                   >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-canvas text-slate-500">
+                      {link.icon}
+                    </span>
                     {link.label}
+                    <ChevronRight className="ml-auto size-4 text-slate-300" />
                   </Link>
                 ))}
-                <Link
-                  href="/properties"
-                  className="flex items-center justify-between rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-canvas"
-                >
-                  Browse all properties <Search className="size-4 text-slate-400" />
-                </Link>
               </nav>
 
-              <div className="my-4 h-px bg-line" />
+              <div className="my-5 h-px bg-line" />
 
               {user ? (
-                <div className="space-y-1">
-                  <Link
-                    href={dashboardPath(user)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 hover:bg-canvas"
-                  >
-                    <LayoutDashboard className="size-4 text-brand" /> Dashboard
-                  </Link>
-                  <Link
-                    href="/dashboard/messages"
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 hover:bg-canvas"
-                  >
-                    <Mail className="size-4 text-brand" /> Messages
-                    {unreadCount > 0 && (
-                      <span className="ml-auto rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-[#3A260B]">
-                        {unreadCount}
+                <>
+                  <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Your account
+                  </p>
+                  <div className="space-y-0.5">
+                    <Link
+                      href={dashboardPath(user)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand">
+                        <LayoutDashboard className="size-4" />
                       </span>
-                    )}
-                  </Link>
-                  <Link
-                    href="/account"
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 hover:bg-canvas"
-                  >
-                    <UserIcon className="size-4 text-brand" /> Account settings
-                  </Link>
-                  <form action={logoutAction}>
-                    <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] font-medium text-red-600 hover:bg-red-50">
-                      <LogOut className="size-4" /> Sign out
-                    </button>
-                  </form>
-                </div>
+                      Dashboard
+                    </Link>
+                    <Link
+                      href="/dashboard/messages"
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-canvas text-slate-500">
+                        <Mail className="size-4" />
+                      </span>
+                      Messages
+                      {unreadCount > 0 && (
+                        <span className="ml-auto rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-[#3A260B]">
+                          {unreadCount > 9 ? "9+" : unreadCount}
+                        </span>
+                      )}
+                    </Link>
+                    <Link
+                      href="/account"
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-canvas text-slate-500">
+                        <UserIcon className="size-4" />
+                      </span>
+                      Account settings
+                    </Link>
+                    <form action={logoutAction}>
+                      <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] font-medium text-red-600 transition hover:bg-red-50">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600">
+                          <LogOut className="size-4" />
+                        </span>
+                        Sign out
+                      </button>
+                    </form>
+                  </div>
+                </>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <Button asChild className="w-full" size="lg">
                     <Link href="/register">Create free account</Link>
                   </Button>
@@ -323,10 +348,17 @@ export function HeaderNav({
                 </div>
               )}
             </div>
-            <div className="border-t border-line p-4">
+
+            <div className="shrink-0 space-y-3 border-t border-line p-4">
               <Button asChild variant="gold" className="w-full" size="lg">
                 <Link href="/register?role=LANDLORD">List your property</Link>
               </Button>
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Language
+                </span>
+                {localeToggle}
+              </div>
             </div>
           </div>
         </div>

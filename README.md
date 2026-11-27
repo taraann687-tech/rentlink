@@ -72,6 +72,10 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
   when new listings match
 - **Public contact form** with rate limiting → admin contact inbox
 - **Admin audit-log viewer** for every sensitive action
+- **Landlord verification** — upload ID/title-deed photos to a private bucket → admin review
+  queue (`/admin/verifications`) with signed-URL previews → verified badge granted on approval
+- **Tenant reviews of landlords** — one per tenant, gated on having actually messaged the
+  landlord; public landlord profiles at `/landlords/[id]` with ratings, listings and reviews
 - **Landlord analytics** — daily view tallies and a 14-day trend chart
 - **Bulk CSV import** — up to 100 listings per file, with template download
 - **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)

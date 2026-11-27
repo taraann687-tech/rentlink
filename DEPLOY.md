@@ -69,9 +69,11 @@ Your commits are authored as `ElitebooK` / `elitebook@users.noreply.github.com`
    > statements but exhausts the 15-connection pool on warm serverless
    > instances.
 3. Paste the full string into the env below.
-4. Create the storage bucket: **Storage → New bucket**, name `property-images`,
-   toggle **Public bucket OFF** (files are served through signed/private URLs).
-   The app already expects exactly this bucket name.
+4. Create the storage buckets: **Storage → New bucket** →
+   - **`property-images`** — **Public** bucket (listing photos are shown to everyone)
+   - **`verification-docs`** — **Private** bucket (landlord ID/title-deed documents; admins
+     view them through short-lived signed URLs)
+   The app expects exactly these names.
 
 ---
 

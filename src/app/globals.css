@@ -1,0 +1,183 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand: #145c50;
+    --brand-dark: #103f38;
+    --gold: #f3b84b;
+    --ink: #17243a;
+    --canvas: #f7f9fb;
+    --muted: #64748b;
+    --line: #e3e9ef;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-[-0.02em];
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: #145c5033;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-white;
+  }
+
+  /* Remove number input spinners for cleaner price fields */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand;
+  }
+
+  .surface {
+    @apply rounded-2xl border border-line bg-white shadow-card;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  .prose-body {
+    @apply text-[15px] leading-7 text-slate-600;
+  }
+
+  .link-underline {
+    @apply underline decoration-brand/30 underline-offset-4 transition hover:decoration-brand;
+  }
+
+  .grid-hero-pattern {
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(20, 92, 80, 0.07), transparent 45%),
+      radial-gradient(circle at 85% 0%, rgba(243, 184, 75, 0.12), transparent 40%);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Leaflet ------------------------------------------------------------- */
+.leaflet-container {
+  font-family: inherit;
+  background: #eef2f6;
+  z-index: 0;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 12px 30px -12px rgba(23, 36, 58, 0.35);
+}
+.leaflet-popup-content {
+  margin: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rl-map-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px 999px 999px 4px;
+  transform: rotate(-45deg);
+  background: #145c50;
+  border: 2px solid #fff;
+  box-shadow: 0 6px 16px rgba(16, 63, 56, 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.rl-map-marker > span {
+  transform: rotate(45deg);
+}
+.rl-map-marker.is-featured {
+  background: #f3b84b;
+  color: #3a260b;
+}
+
+/* Hide the default nav/leaflet attribution clutter on small screens */
+@media (max-width: 480px) {
+  .leaflet-control-attribution {
+    font-size: 9px;
+  }
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #eef2f6;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Print-friendly */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

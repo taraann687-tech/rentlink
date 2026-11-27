@@ -1,0 +1,165 @@
+# Deploying RentLink Kenya to production
+
+Reference guide for shipping the app on **Vercel + Supabase** (free tiers cover a
+small launch). Total time: ~45 minutes if you have a GitHub account.
+
+> Already running locally? Skip to [Step 1](#step-1-push-the-code).
+
+---
+
+## Architecture in production
+
+| Component            | Service            | Free-tier note                            |
+| -------------------- | ------------------ | ----------------------------------------- |
+| Web app (Next.js)    | Vercel             | 100 GB bandwidth / mo                     |
+| Database (PostgreSQL)| Supabase Postgres  | 500 MB, 3 projects free                   |
+| Image storage        | Supabase Storage   | 1 GB, 50k requests free                   |
+| Auth                 | Built-in sessions  | No third-party cost                       |
+| Maps                 | OpenStreetMap      | No API key, free                          |
+| Email                | (optional) Resend  | 3 000 emails / mo free                    |
+| Payments             | M-Pesa Daraja      | Live only after you get credentials       |
+
+Pick the **Frankfurt (eu-central-1)** region for both Supabase and Vercel —
+nearest cluster for Kenyan traffic, and the shortest hop between app and database.
+
+---
+
+## Step 0 — prerequisites
+
+- [GitHub](https://github.com) account, **git** installed (this machine has it).
+- [Vercel](https://vercel.com) account.
+- [Supabase](https://supabase.com) account.
+- Optional but recommended: a `.co.ke` domain (Vercel supports it as a CNAME).
+
+---
+
+## Step 1 — push the code
+
+The project is already git-initialised and `.env` / `dev.db` are correctly
+ignored (nothing secret ships). From the project folder:
+
+```powershell
+# create the repo at https://github.com/new first (name: rentlink-kenya), then:
+git add -A
+git commit -m "RentLink Kenya v1 — rental marketplace"
+git branch -M main
+git remote add origin https://github.com/<YOUR-USERNAME>/rentlink-kenya.git
+git push -u origin main
+```
+
+Your commits are authored as `ElitebooK` / `elitebook@users.noreply.github.com`
+(local config) — change anytime with
+`git config user.name "…"` and `git config user.email "…"`.
+
+---
+
+## Step 2 — create the Supabase project (database + storage)
+
+1. **supabase.com → New project**, name `rentlink`, choose region
+   **Frankfurt (eu-central-1)**. Record the database password.
+2. Copy the **connection pooler** string:
+   Dashboard → Project Settings → Database → *Connection pooling* →
+   transaction mode, port **6543**. It looks like:
+   `postgresql://postgres.<ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres`
+3. Add `?sslmode=require` to the end when pasting into the env below.
+4. Create the storage bucket: **Storage → New bucket**, name `property-images`,
+   toggle **Public bucket OFF** (files are served through signed/private URLs).
+   The app already expects exactly this bucket name.
+
+---
+
+## Step 3 — switch the ORM to PostgreSQL (one command)
+
+The schema supports both providers; flip it to Postgres and regenerate the client:
+
+```powershell
+npm run db:cloud      # flips prisma/schema.prisma → postgresql + prisma generate
+```
+
+> **Windows engine-lock note:** if you see
+> `EPERM … query_engine-windows.dll.node` during this step, stop any running
+> `npm run dev`/`next start` first, run `npx prisma generate`, then restart.
+> (`npm run db:local` switches back to SQLite the same way.)
+
+Create the tables on the hosted database and load optional demo data:
+
+```powershell
+$env:DATABASE_URL="postgresql://postgres.<ref>:<PASSWORD>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require"
+npx prisma db push
+npx tsx prisma/seed.ts    # OPTIONAL — only if you want demo listings in prod
+```
+
+---
+
+## Step 4 — deploy on Vercel
+
+1. **vercel.com → Add New → Project → Import** the `rentlink-kenya` repo.
+2. Framework preset **Next.js** is auto-detected; Build `npm run build`,
+   Output `Next.js`. Region: **Frankfurt (fra1)** — the repo ships a
+   `vercel.json` with `"regions": ["fra1"]` to enforce it.
+3. Add these **Environment Variables** (both Preview and Production):
+
+   ```
+   DATABASE_URL=postgresql://postgres.<ref>:<PASSWORD>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require
+   AUTH_SECRET=<48+ random chars — generate: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))">
+   NEXT_PUBLIC_SITE_URL=https://<your-app>.vercel.app
+   STORAGE_DRIVER=supabase
+   SUPABASE_URL=https://<ref>.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=<project → Settings → API → service_role — KEEP SERVER-ONLY>
+   SUPABASE_STORAGE_BUCKET=property-images
+   # Leave the MPESA_* block EMPTY until you hold Daraja credentials.
+   ```
+
+   `next.config.mjs` already whitelists `*.supabase.co` images and raises the
+   server-action body limit for photo uploads.
+4. **Deploy.** First build takes ~2 minutes.
+
+---
+
+## Step 5 — verify the live site
+
+| Check | URL / action | Passes when |
+| ----- | ------------ | ----------- |
+| Home | `/` | hero + featured listings load |
+| Legal | `/privacy`, `/terms` | 200, styled |
+| Search | `/properties?town=Ruiru&minRent=10000&maxRent=25000` | filtered results |
+| Listing | open any card | slug URL, gallery, landlord block |
+| Sitemap | `/sitemap.xml` | lists live listings |
+| Webhook | `POST /api/payments/mpesa/callback` with empty body | `503` (payments off) |
+| Login | seeded `admin@rentlink.co.ke` | admin dashboard renders |
+| Upload | landlord → Add property → upload 2–3 photos | files land in `property-images` |
+
+---
+
+## Step 6 — custom domain
+
+Vercel → project → **Settings → Domains → Add** `rentlink.co.ke` (or subdomain
+like `app.rentlink.co.ke`). Update the DNS CNAME at your registrar to point at
+`cname.vercel-dns.com`. Update `NEXT_PUBLIC_SITE_URL` and redeploy.
+
+---
+
+## Step 7 — post-launch hardening checklist
+
+- [ ] **Rotate everything**: generate a fresh `AUTH_SECRET`; delete seeded demo
+      accounts from the production DB (or never seeded).
+- [ ] Move rate limiting to Upstash Redis (in-memory limiter resets per serverless
+      instance). `src/lib/rate-limit.ts` is the only file to change.
+- [ ] Add Sentry (free tier) for error monitoring.
+- [ ] Point a cron (Vercel Cron) at session/expiry cleanup.
+- [ ] When you receive **Daraja credentials**: set `MPESA_*` env vars and the plans
+      page checkout goes live (see README → Monetisation & M-Pesa).
+- [ ] Consider `resend` for transactional email (new inquiry / viewing accepted).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause & fix |
+| ------- | ----------- |
+| `P1001 Can't reach database server` at build/deploy | Check the pooler URL (port 6543) and `sslmode=require`; verify the password has no URL-unsafe chars (escape `@`, `#`, `:`). |
+| Images broken after deploying | `STORAGE_DRIVER=supabase` must be set — the local driver writes to disk, which is ephemeral/read-only on serverless. |
+| Upload fails with 413 | Default Next action limit is 1 MB; this repo raises it to 8 MB — ensure `next.config.mjs` from the repo is in effect. |
+| `EPERM … .dll.node` on `npm run db:local` | A dev server is running — stop it, regenerate, restart. |
+| Function cold-start slow | Region mismatch between Vercel (fra1) and Supabase — both should be Frankfurt. |
+| Demo login says suspended | You’re using `agent@rentlink.co.ke` — that account is deliberately suspended in the seed to demonstrate the guard. |

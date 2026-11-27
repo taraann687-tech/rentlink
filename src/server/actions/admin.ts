@@ -1,0 +1,260 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import prisma from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { audit, notify } from "@/lib/notify";
+import { slugify } from "@/lib/utils";
+
+const REVALIDATE = ["/admin", "/admin/listings", "/admin/users", "/admin/reports", "/properties"];
+
+async function refresh() {
+  for (const path of REVALIDATE) revalidatePath(path);
+}
+
+export async function adminListingAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const propertyId = String(formData.get("propertyId") ?? "");
+  const action = String(formData.get("action") ?? "");
+  const reason = String(formData.get("reason") ?? "").slice(0, 300);
+
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: { id: true, title: true, landlordId: true, listingStatus: true },
+  });
+  if (!property) return;
+
+  switch (action) {
+    case "approve": {
+      await prisma.property.update({
+        where: { id: propertyId },
+        data: { listingStatus: "APPROVED", rejectionReason: null },
+      });
+      await notify(property.landlordId, {
+        type: "LISTING",
+        title: "Your listing is live",
+        body: property.title,
+        link: `/properties/${propertyId}`,
+      });
+      break;
+    }
+    case "reject": {
+      await prisma.property.update({
+        where: { id: propertyId },
+        data: { listingStatus: "REJECTED", rejectionReason: reason || "Does not meet listing guidelines" },
+      });
+      await notify(property.landlordId, {
+        type: "LISTING",
+        title: "Your listing needs changes",
+        body: reason || "Please review the listing guidelines and resubmit.",
+        link: `/landlord/properties/${propertyId}/edit`,
+      });
+      break;
+    }
+    case "remove": {
+      await prisma.property.update({
+        where: { id: propertyId },
+        data: {
+          deletedAt: new Date(),
+          status: "UNAVAILABLE",
+          listingStatus: "REJECTED",
+          rejectionReason: reason || "Removed by moderation",
+        },
+      });
+      await notify(property.landlordId, {
+        type: "LISTING",
+        title: "Your listing was removed",
+        body: reason || "The listing was removed for violating our guidelines.",
+        link: "/landlord/listings",
+      });
+      break;
+    }
+    case "feature": {
+      await prisma.property.update({
+        where: { id: propertyId },
+        data: {
+          featured: true,
+          featuredUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+      break;
+    }
+    case "unfeature": {
+      await prisma.property.update({
+        where: { id: propertyId },
+        data: { featured: false, featuredUntil: null },
+      });
+      break;
+    }
+    default:
+      return;
+  }
+
+  await audit({
+    actorId: admin.id,
+    action: `LISTING_${action.toUpperCase()}`,
+    targetType: "Property",
+    targetId: propertyId,
+    meta: reason ? { reason } : undefined,
+  });
+
+  await refresh();
+}
+
+export async function adminUserAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const userId = String(formData.get("userId") ?? "");
+  const action = String(formData.get("action") ?? "");
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, role: true },
+  });
+  if (!target) return;
+  if (target.id === admin.id && ["suspend", "make_admin"].includes(action)) return;
+
+  switch (action) {
+    case "suspend":
+      await prisma.user.update({ where: { id: userId }, data: { status: "SUSPENDED" } });
+      await prisma.session.deleteMany({ where: { userId } });
+      await notify(userId, {
+        type: "SYSTEM",
+        title: "Your account has been suspended",
+        body: "Contact support@rentlink.co.ke if you believe this is a mistake.",
+      });
+      break;
+    case "activate":
+      await prisma.user.update({ where: { id: userId }, data: { status: "ACTIVE" } });
+      await notify(userId, {
+        type: "SYSTEM",
+        title: "Your account is active again",
+        body: "Welcome back to RentLink Kenya.",
+      });
+      break;
+    case "verify_landlord": {
+      await prisma.landlordProfile.upsert({
+        where: { userId },
+        create: { userId, verified: true, verifiedAt: new Date() },
+        update: { verified: true, verifiedAt: new Date() },
+      });
+      await prisma.verificationRequest.create({
+        data: {
+          landlordId: userId,
+          status: "APPROVED",
+          reviewNote: "Verified by administrator",
+          reviewedAt: new Date(),
+        },
+      });
+      await notify(userId, {
+        type: "VERIFICATION",
+        title: "You are a verified landlord",
+        body: "Your listings now show the verified badge.",
+        link: "/landlord",
+      });
+      break;
+    }
+    case "unverify_landlord":
+      await prisma.landlordProfile.updateMany({
+        where: { userId },
+        data: { verified: false, verifiedAt: null },
+      });
+      break;
+    default:
+      return;
+  }
+
+  await audit({
+    actorId: admin.id,
+    action: `USER_${action.toUpperCase()}`,
+    targetType: "User",
+    targetId: userId,
+  });
+
+  await refresh();
+  revalidatePath("/admin/users");
+}
+
+export async function adminReportAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const reportId = String(formData.get("reportId") ?? "");
+  const action = String(formData.get("action") ?? "");
+  const note = String(formData.get("note") ?? "").slice(0, 500);
+
+  const status =
+    action === "reviewing" ? "REVIEWING" : action === "resolve" ? "RESOLVED" : action === "dismiss" ? "DISMISSED" : null;
+  if (!status) return;
+
+  const report = await prisma.report.findUnique({
+    where: { id: reportId },
+    select: { id: true, reporterId: true, propertyId: true },
+  });
+  if (!report) return;
+
+  await prisma.report.update({
+    where: { id: reportId },
+    data: {
+      status,
+      resolutionNote: note || null,
+      resolvedById: status === "REVIEWING" ? null : admin.id,
+    },
+  });
+
+  if (status !== "REVIEWING") {
+    await notify(report.reporterId, {
+      type: "SYSTEM",
+      title: "We reviewed your report",
+      body: note || "Thank you for helping keep RentLink safe.",
+    });
+  }
+
+  await audit({
+    actorId: admin.id,
+    action: `REPORT_${status}`,
+    targetType: "Report",
+    targetId: reportId,
+    meta: note ? { note } : undefined,
+  });
+
+  await refresh();
+  revalidatePath("/admin/reports");
+}
+
+export async function adminCategoryAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const mode = String(formData.get("mode") ?? "update");
+
+  if (mode === "create") {
+    const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+    if (name.length < 3) return;
+    const slug = slugify(name).toUpperCase().replace(/-/g, "_");
+    const exists = await prisma.category.findUnique({ where: { slug } });
+    if (exists) return;
+    await prisma.category.create({
+      data: {
+        slug,
+        name,
+        description: String(formData.get("description") ?? "").slice(0, 300) || null,
+        sortOrder: 99,
+      },
+    });
+  } else {
+    const id = String(formData.get("categoryId") ?? "");
+    const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+    const description = String(formData.get("description") ?? "").slice(0, 300);
+    const active = formData.get("active") === "on";
+    if (!id) return;
+    await prisma.category.update({
+      where: { id },
+      data: { name, description: description || null, active },
+    });
+  }
+
+  await audit({
+    actorId: admin.id,
+    action: mode === "create" ? "CATEGORY_CREATED" : "CATEGORY_UPDATED",
+    targetType: "Category",
+  });
+
+  revalidatePath("/admin/categories");
+  revalidatePath("/landlord/properties/new");
+}

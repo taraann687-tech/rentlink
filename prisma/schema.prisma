@@ -1,0 +1,351 @@
+// RentLink Kenya — database schema
+// ---------------------------------------------------------------------------
+// The schema intentionally avoids provider-specific features (native enums,
+// scalar lists, PostGIS) so the exact same models run on SQLite for local
+// development and PostgreSQL in production. Change `provider` below and
+// DATABASE_URL to move to Postgres — no model changes required.
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Authentication + identity. `role` is one of: TENANT | LANDLORD | ADMIN.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         String   @default("TENANT")
+  status       String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile              Profile?
+  landlordProfile      LandlordProfile?
+  sessions             Session[]
+  properties           Property[]            @relation("LandlordProperties")
+  favorites            Favorite[]
+  conversationsAsTenant   Conversation[]    @relation("TenantConversations")
+  conversationsAsLandlord Conversation[]    @relation("LandlordConversations")
+  messages             Message[]
+  viewingsAsTenant     Viewing[]             @relation("TenantViewings")
+  viewingsAsLandlord   Viewing[]             @relation("LandlordViewings")
+  reportsFiled         Report[]              @relation("Reporter")
+  reportsResolved      Report[]              @relation("Resolver")
+  notifications        Notification[]
+  subscriptions        Subscription[]
+  verificationRequests VerificationRequest[] @relation("VerificationLandlord")
+  auditLogs            AuditLog[]
+
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+}
+
+/// Tenant preferences / public profile details.
+model Profile {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio            String?
+  preferredTowns String? // JSON encoded string[]
+  minBudget      Int?
+  maxBudget      Int?
+  moveInDate     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/// Public landlord identity, verification and contact preferences.
+model LandlordProfile {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName     String?
+  bio              String?
+  whatsapp         String?
+  verified         Boolean   @default(false)
+  verifiedAt       DateTime?
+  idDocumentUrl    String?
+  yearsExperience  Int?
+  responseTime     String? // e.g. "Usually responds within 2 hours"
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([verified])
+}
+
+/// A rental listing. `status` is availability, `listingStatus` is moderation.
+model Property {
+  id           String  @id @default(cuid())
+  landlordId   String
+  landlord     User    @relation("LandlordProperties", fields: [landlordId], references: [id], onDelete: Cascade)
+
+  title        String
+  slug         String  @unique
+  description  String
+  rent         Int // KES per month, whole shillings
+  depositMonths Int    @default(1)
+  propertyType String // BEDSITTER | STUDIO | ONE_BEDROOM | ...
+  bedrooms     Int     @default(1)
+  bathrooms    Int     @default(1)
+
+  town         String
+  estate       String?
+  address      String?
+  latitude     Float?
+  longitude    Float?
+  showExactLocation Boolean @default(false)
+
+  water        String  @default("Available") // Available | Scheduled | Not available
+  electricity  String  @default("Available")
+  parking      String  @default("Not available")
+  security     String?
+
+  contactName  String
+  contactPhone String
+
+  status        String  @default("AVAILABLE") // AVAILABLE | VIEWING_SCHEDULED | RESERVED | RENTED | UNAVAILABLE
+  listingStatus String  @default("PENDING") // PENDING | APPROVED | REJECTED
+  rejectionReason String?
+  featured      Boolean @default(false)
+  featuredUntil DateTime?
+  availableFrom DateTime?
+  views         Int     @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  images          PropertyImage[]
+  amenities       PropertyAmenity[]
+  favorites       Favorite[]
+  conversations   Conversation[]
+  viewings        Viewing[]
+  reports         Report[]
+
+  @@index([town])
+  @@index([estate])
+  @@index([propertyType])
+  @@index([rent])
+  @@index([bedrooms])
+  @@index([status, listingStatus])
+  @@index([listingStatus])
+  @@index([landlordId])
+  @@index([createdAt])
+  @@index([featured])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  alt        String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId, sortOrder])
+}
+
+model PropertyAmenity {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name       String
+
+  @@unique([propertyId, name])
+  @@index([name])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+}
+
+/// Admin-managed listing categories (mirrors Property.propertyType slugs).
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// One thread per (tenant, property). The landlord is denormalised for fast access.
+model Conversation {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenantId   String
+  tenant     User     @relation("TenantConversations", fields: [tenantId], references: [id], onDelete: Cascade)
+  landlordId String
+  landlord   User     @relation("LandlordConversations", fields: [landlordId], references: [id], onDelete: Cascade)
+
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  messages Message[]
+
+  @@unique([tenantId, propertyId])
+  @@index([landlordId, lastMessageAt])
+  @@index([tenantId, lastMessageAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+model Viewing {
+  id            String   @id @default(cuid())
+  propertyId    String
+  property      Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenantId      String
+  tenant        User     @relation("TenantViewings", fields: [tenantId], references: [id], onDelete: Cascade)
+  landlordId    String
+  landlord      User     @relation("LandlordViewings", fields: [landlordId], references: [id], onDelete: Cascade)
+
+  requestedDate DateTime
+  timeSlot      String
+  message       String?
+  status        String   @default("PENDING") // PENDING | ACCEPTED | REJECTED | COMPLETED | CANCELLED
+  responseNote  String?
+  respondedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([landlordId, createdAt])
+  @@index([propertyId])
+  @@index([status])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  reason     String
+  details    String?
+  status     String   @default("OPEN") // OPEN | REVIEWING | RESOLVED | DISMISSED
+  resolutionNote String?
+  resolvedById String?
+  resolvedBy   User?  @relation("Resolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([propertyId])
+}
+
+/// Landlord verification submissions (ID / ownership documents).
+model VerificationRequest {
+  id         String   @id @default(cuid())
+  landlordId String
+  landlord   User     @relation("VerificationLandlord", fields: [landlordId], references: [id], onDelete: Cascade)
+  documentUrl String?
+  note       String?
+  status     String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewNote String?
+  reviewedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([landlordId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // MESSAGE | VIEWING | LISTING | VERIFICATION | SYSTEM
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+/// Flexible subscription / monetisation ledger. No payment is captured here
+/// until an M-Pesa Daraja credential is configured — see README.
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      String // FEATURED_LISTING | PREMIUM_LANDLORD | VERIFIED_BADGE | PRO_ANALYTICS
+  status    String   @default("PENDING") // PENDING | ACTIVE | EXPIRED | CANCELLED
+  amount    Int      @default(0)
+  currency  String   @default("KES")
+  provider  String   @default("MANUAL") // MANUAL | MPESA
+  reference String?
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime @default(now())
+  /// Daraja CheckoutRequestID echoed back by the STK push callback, used to
+  /// locate the pending subscription when M-Pesa is configured.
+  checkoutRequestId String?
+
+  @@index([userId, status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String?
+  targetId   String?
+  meta       String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+}

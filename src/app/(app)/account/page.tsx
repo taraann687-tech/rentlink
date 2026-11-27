@@ -1,0 +1,165 @@
+import type { Metadata } from "next";
+import { BadgeCheck, Clock, Mail, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/input";
+import { PageHeader } from "@/components/page-header";
+import { ProfileForm } from "@/components/forms/profile-form";
+import { PasswordForm } from "@/components/forms/password-form";
+import { requireUser } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { formatDate } from "@/lib/utils";
+import { requestVerificationAction } from "@/server/actions/account";
+
+export const metadata: Metadata = { title: "Account settings" };
+
+export default async function AccountPage() {
+  const user = await requireUser();
+
+  const record = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    include: {
+      profile: true,
+      landlordProfile: true,
+      verificationRequests: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+
+  let preferredTowns: string[] = [];
+  try {
+    preferredTowns = record.profile?.preferredTowns
+      ? (JSON.parse(record.profile.preferredTowns) as string[])
+      : [];
+  } catch {
+    preferredTowns = [];
+  }
+
+  const pendingVerification = record.verificationRequests[0]?.status === "PENDING";
+  const roleLabel =
+    record.role === "LANDLORD" ? "Landlord" : record.role === "ADMIN" ? "Administrator" : "Tenant";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Settings"
+        title="Account settings"
+        description="Keep your contact details current so landlords and tenants can reach you."
+      />
+
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+            <h2 className="font-display text-base font-semibold text-ink">Profile details</h2>
+            <p className="mt-0.5 text-[12.5px] text-slate-500">
+              This information appears on your public profile and listings.
+            </p>
+            <div className="mt-4">
+              <ProfileForm
+                role={record.role as "TENANT" | "LANDLORD" | "ADMIN"}
+                defaults={{
+                  name: record.name,
+                  phone: record.phone ?? "",
+                  bio:
+                    record.role === "LANDLORD"
+                      ? record.landlordProfile?.bio ?? ""
+                      : record.profile?.bio ?? "",
+                  businessName: record.landlordProfile?.businessName ?? "",
+                  whatsapp: record.landlordProfile?.whatsapp ?? "",
+                  preferredTowns,
+                }}
+              />
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+            <h2 className="font-display text-base font-semibold text-ink">Password & security</h2>
+            <p className="mt-0.5 text-[12.5px] text-slate-500">
+              Use a strong, unique password. Changing it signs you out of other devices.
+            </p>
+            <div className="mt-4">
+              <PasswordForm />
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-4">
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <h2 className="font-display text-sm font-semibold text-ink">Account</h2>
+            <dl className="mt-3 space-y-3 text-[12.5px]">
+              <div>
+                <dt className="text-slate-400">Email</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-ink">
+                  <Mail className="size-3.5 text-slate-400" /> {record.email}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-400">Role</dt>
+                <dd className="mt-1">
+                  <Badge tone={record.role === "ADMIN" ? "dark" : "brand"}>{roleLabel}</Badge>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-400">Member since</dt>
+                <dd className="mt-0.5 font-medium text-ink">{formatDate(record.createdAt)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {record.role === "LANDLORD" && (
+            <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-semibold text-ink">
+                <ShieldCheck className="size-4 text-brand" /> Landlord verification
+              </h2>
+
+              {record.landlordProfile?.verified ? (
+                <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-[12px] leading-5 text-emerald-800">
+                  <BadgeCheck className="mb-1 size-4" />
+                  Your account is verified. Every listing shows a verified badge and WhatsApp
+                  contact is enabled.
+                </div>
+              ) : pendingVerification ? (
+                <div className="mt-3 rounded-xl bg-amber-50 p-3 text-[12px] leading-5 text-amber-800">
+                  <Clock className="mb-1 size-4" />
+                  Your verification request is under review. We usually respond within two business
+                  days.
+                </div>
+              ) : (
+                <form action={requestVerificationAction} className="mt-3 space-y-2.5">
+                  <p className="text-[12px] leading-5 text-slate-500">
+                    Submit your details for manual review. Verified landlords get an identity badge
+                    and can offer WhatsApp contact.
+                  </p>
+                  <Textarea
+                    name="note"
+                    rows={3}
+                    placeholder="Tell us about the documents you can provide (ID, title deed, utility bill)."
+                    className="min-h-[84px]"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-brand px-3 py-2.5 text-[13px] font-semibold text-white transition hover:bg-brand-700"
+                  >
+                    Request verification
+                  </button>
+                  <p className="text-[10.5px] text-slate-400">
+                    Never send original documents by email — our team will contact you with secure
+                    upload instructions.
+                  </p>
+                </form>
+              )}
+            </section>
+          )}
+
+          <section className="rounded-2xl border border-line bg-canvas p-4">
+            <p className="text-[11.5px] leading-5 text-slate-500">
+              Need to delete your account? Contact{" "}
+              <a href="mailto:privacy@rentlink.co.ke" className="font-medium text-brand hover:underline">
+                privacy@rentlink.co.ke
+              </a>{" "}
+              and we will process your request under the Kenya Data Protection Act.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

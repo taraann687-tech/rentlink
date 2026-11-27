@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Clock, Mail, ShieldCheck, Upload } from "lucide-react";
+import { BadgeCheck, Clock, Gift, Mail, ShieldCheck, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
@@ -21,6 +21,7 @@ export default async function AccountPage() {
       profile: true,
       landlordProfile: true,
       verificationRequests: { orderBy: { createdAt: "desc" }, take: 1 },
+      _count: { select: { referrals: true } },
     },
   });
 
@@ -102,6 +103,30 @@ export default async function AccountPage() {
                 <dd className="mt-0.5 font-medium text-ink">{formatDate(record.createdAt)}</dd>
               </div>
             </dl>
+          </section>
+
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+            <h2 className="flex items-center gap-1.5 font-display text-sm font-semibold text-ink">
+              <Gift className="size-4 text-brand" /> Refer a friend
+            </h2>
+            <p className="mt-1 text-[12px] leading-5 text-slate-500">
+              Share your link — when a friend signs up, we&apos;ll notify you and they&apos;re linked to your account.
+            </p>
+            <div className="mt-3 rounded-xl border border-dashed border-brand/30 bg-brand-50/50 p-3">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-brand-700">
+                Your referral code
+              </p>
+              <p className="mt-0.5 font-mono text-[15px] font-bold tracking-wider text-ink">
+                {record.referralCode ?? "—"}
+              </p>
+            </div>
+            <p className="mt-2 break-all text-[11px] text-slate-400">
+              {`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/register?ref=${record.referralCode ?? ""}`}
+            </p>
+            <p className="mt-2 text-[11.5px] text-slate-500">
+              <span className="font-semibold text-ink">{record._count.referrals}</span>{" "}
+              {record._count.referrals === 1 ? "friend has" : "friends have"} joined with your link.
+            </p>
           </section>
 
           {record.role === "LANDLORD" && (

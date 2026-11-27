@@ -21,6 +21,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Star,
   UserRound,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ function navFor(role: string, unread: number, pendingViewings: number): NavItem[
       { label: "Add property", href: "/landlord/properties/new", icon: Plus },
       { label: "Inquiries", href: "/landlord/messages", icon: Mail, badge: unread },
       { label: "Viewing requests", href: "/landlord/viewings", icon: CalendarClock, badge: pendingViewings },
+      { label: "Reviews", href: "/landlord/reviews", icon: Star },
       { label: "Billing & plans", href: "/landlord/plans", icon: CreditCard },
     ];
   }

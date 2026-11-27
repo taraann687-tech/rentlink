@@ -13,7 +13,13 @@ import { registerAction } from "@/server/actions/auth";
 import { idleState } from "@/lib/action-state";
 import { cn } from "@/lib/utils";
 
-export function RegisterForm({ initialRole }: { initialRole: "TENANT" | "LANDLORD" }) {
+export function RegisterForm({
+  initialRole,
+  defaultRef,
+}: {
+  initialRole: "TENANT" | "LANDLORD";
+  defaultRef?: string;
+}) {
   const [state, formAction] = useActionState(registerAction, idleState);
   const [role, setRole] = React.useState<"TENANT" | "LANDLORD">(initialRole);
   const [showPassword, setShowPassword] = React.useState(false);
@@ -135,6 +141,21 @@ export function RegisterForm({ initialRole }: { initialRole: "TENANT" | "LANDLOR
         <FieldError message={state.fieldErrors?.password} />
         <p className="mt-1.5 text-[11.5px] text-slate-400">
           Use at least 8 characters with a letter and a number.
+        </p>
+      </div>
+
+      <div>
+        <Label htmlFor="ref">Referral code (optional)</Label>
+        <Input
+          id="ref"
+          name="ref"
+          className="mt-1.5 uppercase"
+          placeholder="e.g. RL3F9A2C1"
+          maxLength={20}
+          defaultValue={defaultRef ?? ""}
+        />
+        <p className="mt-1.5 text-[11.5px] text-slate-400">
+          Were you invited by a friend? Their code links your account to them.
         </p>
       </div>
 

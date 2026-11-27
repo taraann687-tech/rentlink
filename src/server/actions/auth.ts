@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { randomBytes } from "crypto";
 import prisma from "@/lib/prisma";
 import {
   createSession,
@@ -13,7 +14,7 @@ import { rateLimit, rateLimitByIp } from "@/lib/rate-limit";
 import { fieldErrors, loginSchema, registerSchema } from "@/lib/validators";
 import { safeRedirectPath } from "@/lib/utils";
 import type { ActionState } from "@/lib/action-state";
-import { audit } from "@/lib/notify";
+import { audit, notify } from "@/lib/notify";
 
 export async function registerAction(
   _prev: ActionState,
@@ -33,6 +34,7 @@ export async function registerAction(
     phone: formData.get("phone"),
     password: formData.get("password"),
     role: formData.get("role") ?? "TENANT",
+    ref: formData.get("ref") ?? "",
     acceptTerms: formData.get("acceptTerms") === "on",
   });
 
@@ -44,7 +46,7 @@ export async function registerAction(
     };
   }
 
-  const { name, email, phone, password, role } = parsed.data;
+  const { name, email, phone, password, role, ref } = parsed.data;
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) {
@@ -55,7 +57,16 @@ export async function registerAction(
     };
   }
 
+  // Referral: link the new account to the inviter (silently ignored if invalid).
+  const referrer = ref
+    ? await prisma.user.findUnique({
+        where: { referralCode: ref.toUpperCase() },
+        select: { id: true, name: true },
+      })
+    : null;
+
   const passwordHash = await hashPassword(password);
+  const referralCode = `RL${randomBytes(4).toString("hex").toUpperCase()}`;
 
   const user = await prisma.user.create({
     data: {
@@ -64,12 +75,30 @@ export async function registerAction(
       phone,
       passwordHash,
       role,
+      referralCode,
+      referredById: referrer?.id ?? null,
       ...(role === "LANDLORD"
         ? { landlordProfile: { create: { whatsapp: phone } } }
         : { profile: { create: {} } }),
     },
     select: { id: true, role: true },
   });
+
+  if (referrer) {
+    await audit({
+      actorId: user.id,
+      action: "REFERRAL_SIGNUP",
+      targetType: "User",
+      targetId: user.id,
+      meta: { referrerId: referrer.id },
+    });
+    await notify(referrer.id, {
+      type: "SYSTEM",
+      title: "Someone joined with your referral link 🎉",
+      body: `${name} signed up as a ${role.toLowerCase()}.`,
+      link: role === "LANDLORD" ? "/landlord" : "/dashboard",
+    });
+  }
 
   await createSession(user.id);
   await audit({ actorId: user.id, action: "USER_REGISTERED", targetType: "User", targetId: user.id });

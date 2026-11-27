@@ -28,6 +28,7 @@ const columns = [
     title: "Company",
     links: [
       { label: "About RentLink", href: "/about" },
+      { label: "Rental guides", href: "/guides" },
       { label: "Contact us", href: "/contact" },
       { label: "Safety centre", href: "/about#safety" },
       { label: "Report a listing", href: "/contact?topic=report" },

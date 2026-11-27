@@ -25,6 +25,10 @@ model User {
   role         String   @default("TENANT")
   status       String   @default("ACTIVE") // ACTIVE | SUSPENDED
   avatarUrl    String?
+  referralCode String?  @unique
+  referredById String?
+  referredBy   User?    @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]   @relation("Referrals")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -406,6 +410,8 @@ model Review {
   rating     Int // 1–5
   title      String?
   body       String
+  reply      String?
+  repliedAt  DateTime?
   createdAt  DateTime @default(now())
 
   @@unique([landlordId, reviewerId])

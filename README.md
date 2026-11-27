@@ -75,7 +75,12 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
 - **Landlord verification** — upload ID/title-deed photos to a private bucket → admin review
   queue (`/admin/verifications`) with signed-URL previews → verified badge granted on approval
 - **Tenant reviews of landlords** — one per tenant, gated on having actually messaged the
-  landlord; public landlord profiles at `/landlords/[id]` with ratings, listings and reviews
+  landlord; public landlord profiles at `/landlords/[id]` with ratings, listings and reviews,
+  plus **public landlord replies** to reviews
+- **Referral program** — every account gets a code; `/register?ref=CODE` links new signups,
+  notifies the inviter and shows totals in Account settings
+- **SEO guides** at `/guides` — three long-form articles targeting Kenyan rental searches,
+  with Article structured data and sitemap entries
 - **Landlord analytics** — daily view tallies and a 14-day trend chart
 - **Bulk CSV import** — up to 100 listings per file, with template download
 - **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)

@@ -25,6 +25,7 @@ export const registerSchema = z.object({
   phone: kenyanPhone,
   password: passwordSchema,
   role: z.enum(["TENANT", "LANDLORD"]),
+  ref: z.string().trim().max(20).optional().or(z.literal("")),
   acceptTerms: z
     .boolean()
     .refine((value) => value === true, "You must accept the terms to continue"),

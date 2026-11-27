@@ -100,3 +100,35 @@ export async function addReviewAction(
   revalidatePath(`/properties/${parsed.data.landlordId}`);
   return { status: "success", message: `Thank you — your review of ${landlord.name.split(" ")[0]} is live.` };
 }
+
+/** Landlord: reply publicly to a review left about them. */
+export async function replyToReviewAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (user.role !== "LANDLORD" && user.role !== "ADMIN") return;
+
+  const reviewId = String(formData.get("reviewId") ?? "");
+  const reply = String(formData.get("reply") ?? "").trim().slice(0, 600);
+  if (!reviewId || reply.length < 2) return;
+
+  const review = await prisma.review.findUnique({
+    where: { id: reviewId },
+    select: { id: true, landlordId: true, reviewerId: true },
+  });
+  if (!review) return;
+  if (review.landlordId !== user.id && user.role !== "ADMIN") return;
+
+  await prisma.review.update({
+    where: { id: reviewId },
+    data: { reply, repliedAt: new Date() },
+  });
+
+  await audit({
+    actorId: user.id,
+    action: "REVIEW_REPLIED",
+    targetType: "Review",
+    targetId: reviewId,
+  });
+
+  revalidatePath("/landlord/reviews");
+  revalidatePath(`/landlords/${review.landlordId}`);
+}

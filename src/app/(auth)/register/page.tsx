@@ -12,13 +12,14 @@ export const metadata: Metadata = {
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{ role?: string; ref?: string }>;
 }) {
   const user = await getCurrentUser();
   if (user) redirect(homeForRole(user.role));
 
   const params = await searchParams;
   const initialRole = params.role?.toUpperCase() === "LANDLORD" ? "LANDLORD" : "TENANT";
+  const defaultRef = params.ref?.slice(0, 20) ?? "";
 
   return (
     <div className="animate-fade-up">
@@ -32,7 +33,7 @@ export default async function RegisterPage({
       </p>
 
       <div className="mt-7 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
-        <RegisterForm initialRole={initialRole} />
+        <RegisterForm initialRole={initialRole} defaultRef={defaultRef} />
       </div>
     </div>
   );

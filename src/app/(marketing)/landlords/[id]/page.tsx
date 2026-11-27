@@ -193,6 +193,14 @@ export default async function LandlordProfilePage({ params }: Props) {
                       </div>
                       {review.title && <p className="mt-2.5 text-[13.5px] font-bold text-ink">{review.title}</p>}
                       <p className="mt-1 text-[13px] leading-6 text-slate-600">{review.body}</p>
+                      {review.reply && (
+                        <div className="mt-3 rounded-xl border-l-2 border-brand bg-brand-50/60 p-3">
+                          <p className="text-[10.5px] font-bold uppercase tracking-wide text-brand-700">
+                            Landlord reply
+                          </p>
+                          <p className="mt-1 text-[12.5px] leading-5 text-slate-700">{review.reply}</p>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

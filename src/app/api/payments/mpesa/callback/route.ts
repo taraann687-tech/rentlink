@@ -59,9 +59,14 @@ export async function POST(request: NextRequest) {
       (findItem("MpesaReceiptNumber") as string | undefined) ??
       metadata.ResultDesc ??
       "MPESA-STK";
+    // Featured-listing purchases carry the property id in the reference.
+    const featuredPropertyId = subscription.reference?.startsWith("feature:")
+      ? subscription.reference.slice("feature:".length)
+      : undefined;
     await activateSubscription({
       subscriptionId: subscription.id,
       reference: receipt,
+      featuredPropertyId,
     });
   } else {
     await prisma.subscription.update({

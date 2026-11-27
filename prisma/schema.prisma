@@ -45,6 +45,8 @@ model User {
   savedSearches        SavedSearch[]
   verificationRequests VerificationRequest[] @relation("VerificationLandlord")
   auditLogs            AuditLog[]
+  reviewsGiven         Review[]              @relation("ReviewAuthor")
+  reviewsReceived      Review[]              @relation("LandlordReviews")
 
   @@index([role])
   @@index([status])
@@ -392,4 +394,21 @@ model PropertyViewDaily {
 
   @@unique([propertyId, date])
   @@index([date])
+}
+
+/// Tenant reviews of landlords (one per tenant per landlord).
+model Review {
+  id         String   @id @default(cuid())
+  landlordId String
+  landlord   User     @relation("LandlordReviews", fields: [landlordId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   User     @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Cascade)
+  rating     Int // 1–5
+  title      String?
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@unique([landlordId, reviewerId])
+  @@index([landlordId, createdAt])
+  @@index([reviewerId])
 }

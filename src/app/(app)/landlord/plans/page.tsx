@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/page-header";
 import { requireRole } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { SUBSCRIPTION_PLANS } from "@/lib/constants";
+import { isMpesaConfigured } from "@/server/payments/mpesa";
+import { PlanCheckout } from "@/components/plan-checkout";
 import { formatDate, formatKes } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Plans & billing" };
@@ -13,12 +15,21 @@ export const metadata: Metadata = { title: "Plans & billing" };
 export default async function LandlordPlansPage() {
   const user = await requireRole("LANDLORD", "ADMIN");
 
-  const subscriptions = await prisma.subscription.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    take: 5,
-  });
+  const [subscriptions, properties] = await Promise.all([
+    prisma.subscription.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    prisma.property.findMany({
+      where: { landlordId: user.id, deletedAt: null },
+      select: { id: true, title: true },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  ]);
 
+  const mpesaReady = isMpesaConfigured();
   const active = subscriptions.find((subscription) => subscription.status === "ACTIVE");
 
   return (
@@ -84,20 +95,11 @@ export default async function LandlordPlansPage() {
                 </li>
               ))}
             </ul>
-            {(() => {
-              const subject = encodeURIComponent(`RentLink plan enquiry: ${plan.name}`);
-              return (
-                <Button
-                  asChild
-                  className="mt-5 w-full"
-                  variant={index === 1 ? "default" : "outline"}
-                >
-                  <a href={`mailto:landlords@rentlink.co.ke?subject=${subject}`}>
-                    <CreditCard className="size-4" /> Request early access
-                  </a>
-                </Button>
-              );
-            })()}
+            <PlanCheckout
+              plan={plan}
+              properties={properties}
+              configured={mpesaReady}
+            />
           </div>
         ))}
       </div>

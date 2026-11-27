@@ -20,6 +20,7 @@ import {
   Car,
   Home,
   Ruler,
+  Star,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ export default async function PropertyDetailPage({ params }: Props) {
   const favoriteIds = await getFavoriteIds(user?.id);
   const favourited = favoriteIds.has(property.id);
 
-  const [similar, existingViewing, conversation] = await Promise.all([
+  const [similar, existingViewing, conversation, reviewStats] = await Promise.all([
     prisma.property.findMany({
       where: {
         id: { not: property.id },
@@ -138,6 +139,11 @@ export default async function PropertyDetailPage({ params }: Props) {
           select: { id: true },
         })
       : Promise.resolve(null),
+    prisma.review.aggregate({
+      where: { landlordId: property.landlordId },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
   ]);
 
   if (!isOwner) {
@@ -485,7 +491,9 @@ export default async function PropertyDetailPage({ params }: Props) {
                     Listed by
                   </p>
                   <p className="flex items-center gap-1.5 truncate font-display text-[15px] font-bold text-ink">
-                    {property.landlord.name}
+                    <Link href={`/landlords/${property.landlordId}`} className="hover:text-brand">
+                      {property.landlord.name}
+                    </Link>
                     {verified && <BadgeCheck className="size-4 shrink-0 text-brand" />}
                   </p>
                   <p className="text-[11.5px] text-slate-500">
@@ -495,12 +503,23 @@ export default async function PropertyDetailPage({ params }: Props) {
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-canvas p-2.5">
                   <p className="text-[15px] font-bold text-ink">
                     {property.landlord._count.properties}
                   </p>
                   <p className="text-[10.5px] uppercase tracking-wide text-slate-400">Listings</p>
+                </div>
+                <div className="rounded-xl bg-canvas p-2.5">
+                  <p className="flex items-center justify-center gap-0.5 text-[15px] font-bold text-ink">
+                    <Star className="size-3.5 fill-gold-500 text-gold-500" />
+                    {reviewStats._count._all > 0 && reviewStats._avg.rating
+                      ? reviewStats._avg.rating.toFixed(1)
+                      : "—"}
+                  </p>
+                  <p className="text-[10.5px] uppercase tracking-wide text-slate-400">
+                    {reviewStats._count._all} review{reviewStats._count._all === 1 ? "" : "s"}
+                  </p>
                 </div>
                 <div className="rounded-xl bg-canvas p-2.5">
                   <p className="text-[15px] font-bold text-ink">

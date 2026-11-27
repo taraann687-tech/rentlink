@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { FacebookIcon, InstagramIcon, XIcon } from "@/components/social-icons";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { getLocale, translate } from "@/lib/i18n";
 
 const columns = [
   {
@@ -43,17 +44,17 @@ const columns = [
   },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const locale = await getLocale();
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+
   return (
     <footer className="mt-20 border-t border-line bg-white">
       <div className="container-page py-14">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div className="max-w-xs">
             <Logo />
-            <p className="mt-4 text-sm leading-6 text-slate-500">
-              Your next home is closer than you think. RentLink Kenya connects tenants directly
-              with verified landlords across Kenya — no middlemen, no surprises.
-            </p>
+            <p className="mt-4 text-sm leading-6 text-slate-500">{t("footer.tagline")}</p>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-600">
               <li className="flex items-center gap-2.5">
                 <MapPin className="size-4 text-brand" /> Nairobi, Kenya

@@ -73,8 +73,11 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
 - **Public contact form** with rate limiting → admin contact inbox
 - **Admin audit-log viewer** for every sensitive action
 - **Landlord analytics** — daily view tallies and a 14-day trend chart
+- **Bulk CSV import** — up to 100 listings per file, with template download
 - **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)
 - **JSON-LD structured data** on listings for Google rich results
+- **PWA** — installable to home screen with manifest + offline service worker
+- **Kiswahili toggle** — cookie-based EN/SW switcher on the header
 - Security hardening: bcrypt, HTTP-only session cookies with rotating tokens,
   server-side RBAC, Zod validation everywhere, rate limiting (in-memory locally,
   **Upstash Redis** in production), magic-byte image validation, security headers
@@ -434,6 +437,7 @@ rentlink-kenya/
 | `setup`           | generate + push + seed in one go                                   |
 
 Standalone helpers (run with `npx tsx <file>`): `scripts/db-stats.mjs` (row census),
+`scripts/generate-icons.mjs` (regenerate PWA icons with sharp),
 `scripts/fetch-samples.ps1` (re-download demo photos — Windows PowerShell).
 
 ---

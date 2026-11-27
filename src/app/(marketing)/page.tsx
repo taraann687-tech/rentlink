@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Fragment } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -30,10 +31,13 @@ import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { TOWNS } from "@/lib/constants";
 import { formatKes } from "@/lib/utils";
+import { getLocale, translate } from "@/lib/i18n";
 
 export const revalidate = 0;
 
 export default async function HomePage() {
+  const locale = await getLocale();
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const user = await getCurrentUser();
 
   const baseWhere = {
@@ -90,28 +94,37 @@ export default async function HomePage() {
               </Badge>
 
               <h1 className="max-w-[16ch] font-display text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[54px]">
-                Find a home.
-                <br />
-                Connect directly.
-                <br />
-                <span className="text-brand">Rent with confidence.</span>
+                {(() => {
+                  const sentences = t("hero.headline").split(". ").filter(Boolean);
+                  return sentences.map((sentence, index) => {
+                    const isLast = index === sentences.length - 1;
+                    return (
+                      <Fragment key={sentence}>
+                        {index > 0 && <br />}
+                        {isLast ? (
+                          <span className="text-brand">{sentence}.</span>
+                        ) : (
+                          <>{sentence}.</>
+                        )}
+                      </Fragment>
+                    );
+                  });
+                })()}
               </h1>
 
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-slate-600 sm:text-base">
-                Discover available rental houses across Kenya and connect directly with
-                landlords. Compare prices, explore locations, and arrange viewings without
-                unnecessary middlemen.
+                {t("hero.sub")}
               </p>
 
               <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
                 <Button asChild size="lg" className="h-[52px] px-7 text-[15px]">
                   <Link href="/properties">
-                    <Search className="size-[18px]" /> Find a House
+                    <Search className="size-[18px]" /> {t("hero.cta.find")}
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="h-[52px] px-7 text-[15px]">
                   <Link href="/register?role=LANDLORD">
-                    <Building2 className="size-[18px]" /> List Your Property
+                    <Building2 className="size-[18px]" /> {t("hero.cta.list")}
                   </Link>
                 </Button>
               </div>

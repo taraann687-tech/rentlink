@@ -49,9 +49,11 @@ function dashboardPath(user: SessionUser) {
 export function HeaderNav({
   user,
   unreadCount,
+  localeToggle,
 }: {
   user: SessionUser | null;
   unreadCount: number;
+  localeToggle?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -217,14 +219,17 @@ export function HeaderNav({
             </div>
           )}
 
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="grid size-10 place-items-center rounded-lg text-ink transition hover:bg-white lg:hidden"
-            aria-label="Open menu"
-            aria-expanded={mobileOpen}
-          >
-            <Menu className="size-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {localeToggle}
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="grid size-10 place-items-center rounded-lg text-ink transition hover:bg-white lg:hidden"
+              aria-label="Open menu"
+              aria-expanded={mobileOpen}
+            >
+              <Menu className="size-5" />
+            </button>
+          </div>
         </div>
       </div>
 

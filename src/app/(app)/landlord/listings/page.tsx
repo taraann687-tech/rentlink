@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { ConfirmSubmit } from "@/components/confirm-submit";
+import { ImportListings } from "@/components/import-listings";
 import { requireRole } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { availabilityLabel, listingStatusLabel } from "@/lib/constants";
@@ -63,11 +64,14 @@ export default async function LandlordListingsPage({
         title="My listings"
         description="Edit details, update availability and keep your photos fresh. Only available listings appear in search."
         actions={
-          <Button asChild>
-            <Link href="/landlord/properties/new">
-              <Plus className="size-4" /> Add property
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <ImportListings />
+            <Button asChild>
+              <Link href="/landlord/properties/new">
+                <Plus className="size-4" /> Add property
+              </Link>
+            </Button>
+          </div>
         }
       />
 

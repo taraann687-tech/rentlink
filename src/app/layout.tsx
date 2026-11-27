@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -53,7 +54,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-KE" className={`${inter.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen bg-canvas font-sans text-ink">{children}</body>
+      <body className="min-h-screen bg-canvas font-sans text-ink">
+        {children}
+        <ServiceWorkerRegistration />
+      </body>
     </html>
   );
 }

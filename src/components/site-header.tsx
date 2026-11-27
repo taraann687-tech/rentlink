@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { HeaderNav } from "@/components/header-nav";
+import { LocaleToggle } from "@/components/locale-toggle";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -18,5 +19,5 @@ export async function SiteHeader() {
     });
   }
 
-  return <HeaderNav user={user} unreadCount={unreadCount} />;
+  return <HeaderNav user={user} unreadCount={unreadCount} localeToggle={<LocaleToggle />} />;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homeForRole } from "@/lib/auth";
 import { safeRedirectPath } from "@/lib/utils";
@@ -33,17 +34,19 @@ export default async function LoginPage({
         <LoginForm next={next} />
       </div>
 
-      <div className="mt-6 rounded-xl border border-line bg-white/60 p-3.5 text-[12px] leading-5 text-slate-500">
-        <span className="font-semibold text-ink">Demo accounts</span> — tenant:{" "}
-        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">tenant@rentlink.co.ke</code>{" "}
-        · landlord:{" "}
-        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">landlord@rentlink.co.ke</code>{" "}
-        · admin:{" "}
-        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">admin@rentlink.co.ke</code>
-        <br />
-        Password for all demo accounts:{" "}
-        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">RentLink@2026</code>
-      </div>
+      <p className="mt-5 text-center text-[12.5px] text-slate-500">
+        Forgot your password?{" "}
+        <Link href="/forgot-password" className="font-semibold text-brand hover:underline">
+          Reset it here
+        </Link>
+      </p>
+
+      <p className="mt-3 text-center text-[12.5px] text-slate-500">
+        New to RentLink?{" "}
+        <Link href="/register" className="font-semibold text-brand hover:underline">
+          Create a free account
+        </Link>
+      </p>
     </div>
   );
 }

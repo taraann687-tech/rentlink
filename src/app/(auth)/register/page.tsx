@@ -22,7 +22,7 @@ export default async function RegisterPage({
   const defaultRef = params.ref?.slice(0, 20) ?? "";
 
   return (
-    <div className="animate-fade-up">
+    <div>
       <h1 className="font-display text-[26px] font-extrabold tracking-tight text-ink sm:text-[30px]">
         Create your free account
       </h1>

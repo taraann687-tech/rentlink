@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getCurrentUser, homeForRole } from "@/lib/auth";
 import { verifyResetToken } from "@/lib/reset-token";
 import { ResetPasswordForm } from "@/components/forms/reset-password-form";
 
@@ -15,15 +13,12 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<{ token?: string }>;
 }) {
-  const user = await getCurrentUser();
-  if (user) redirect(homeForRole(user.role));
-
   const params = await searchParams;
   const token = params.token ?? "";
   const valid = Boolean(token) && verifyResetToken(token) !== null;
 
   return (
-    <div className="animate-fade-up">
+    <div>
       <h1 className="font-display text-[26px] font-extrabold tracking-tight text-ink sm:text-[30px]">
         Choose a new password
       </h1>

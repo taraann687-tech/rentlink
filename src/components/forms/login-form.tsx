@@ -43,7 +43,7 @@ export function LoginForm({ next }: { next?: string }) {
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Password</Label>
           <Link
-            href="/contact?topic=account"
+            href="/forgot-password"
             className="text-[12px] font-medium text-brand hover:underline"
           >
             Forgot password?

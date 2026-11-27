@@ -22,7 +22,7 @@ export default async function LoginPage({
   if (user) redirect(next ?? homeForRole(user.role));
 
   return (
-    <div className="animate-fade-up">
+    <div>
       <h1 className="font-display text-[26px] font-extrabold tracking-tight text-ink sm:text-[30px]">
         Welcome back
       </h1>

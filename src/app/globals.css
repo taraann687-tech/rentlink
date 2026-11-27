@@ -181,3 +181,16 @@
     display: none !important;
   }
 }
+
+/* Safety net: entrance animations start at opacity 0, so if animations are
+   disabled (prefers-reduced-motion, low-power modes, older WebViews) the
+   content must still be visible instead of appearing blank. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

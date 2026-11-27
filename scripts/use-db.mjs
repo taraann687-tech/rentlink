@@ -16,6 +16,15 @@ if (target !== "sqlite" && target !== "postgresql") {
 
 const schemaPath = "prisma/schema.prisma";
 const source = readFileSync(schemaPath, "utf8");
+
+// Already on the requested provider? Nothing to do — treat as success so the
+// build proceeds (the deploy-time flip is idempotent).
+const current = source.match(/datasource db \{\s*provider\s*=\s*"([^"]*)"/)?.[1];
+if (current === target) {
+  console.log(`✓ schema provider is already ${target} — no rewrite needed`);
+  process.exit(0);
+}
+
 // Anchor on the datasource block so the generator's `provider = "prisma-client-js"`
 // line is never touched. Works for both SQLite and PostgreSQL layouts.
 const updated = source.replace(

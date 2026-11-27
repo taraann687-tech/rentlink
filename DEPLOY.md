@@ -57,11 +57,18 @@ Your commits are authored as `ElitebooK` / `elitebook@users.noreply.github.com`
 
 1. **supabase.com → New project**, name `rentlink`, choose region
    **Frankfurt (eu-central-1)**. Record the database password.
-2. Copy the **connection pooler** string:
+2. Copy the **connection pooler** string — **transaction mode**:
    Dashboard → Project Settings → Database → *Connection pooling* →
-   transaction mode, port **6543**. It looks like:
-   `postgresql://postgres.<ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres`
-3. Add `?sslmode=require` to the end when pasting into the env below.
+   transaction mode, port **6543**:
+   `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres`
+   > **Important — Prisma/Supabase gotcha (both are required):** append
+   > `?sslmode=require&pgbouncer=true&connection_limit=1`. `pgbouncer=true`
+   > disables Prisma's prepared statements (transaction pooling drops them),
+   > and `connection_limit=1` keeps one connection per serverless instance
+   > below the pooler cap. Using session mode instead works for prepared
+   > statements but exhausts the 15-connection pool on warm serverless
+   > instances.
+3. Paste the full string into the env below.
 4. Create the storage bucket: **Storage → New bucket**, name `property-images`,
    toggle **Public bucket OFF** (files are served through signed/private URLs).
    The app already expects exactly this bucket name.
@@ -94,9 +101,11 @@ npx tsx prisma/seed.ts    # OPTIONAL — only if you want demo listings in prod
 ## Step 4 — deploy on Vercel
 
 1. **vercel.com → Add New → Project → Import** the `rentlink-kenya` repo.
-2. Framework preset **Next.js** is auto-detected; Build `npm run build`,
-   Output `Next.js`. Region: **Frankfurt (fra1)** — the repo ships a
-   `vercel.json` with `"regions": ["fra1"]` to enforce it.
+2. Framework preset **Next.js** is auto-detected. Build `node scripts/use-db.mjs postgresql && prisma generate && next build`
+   is set by the repo's `vercel.json` (it flips the Prisma provider to PostgreSQL for the build
+   without touching your committed schema), Output `Next.js`. Region: **Frankfurt (fra1)** — also
+   set in `vercel.json`. If your Supabase project is in a different region (e.g. Ireland), change
+   `regions` to the closest Vercel region or leave the default.
 3. Add these **Environment Variables** (both Preview and Production):
 
    ```

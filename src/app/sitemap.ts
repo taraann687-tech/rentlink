@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import prisma from "@/lib/prisma";
 
-export const revalidate = 3600;
+// Never query the database during `next build` — the build's parallel
+// prerenders would exhaust the pooler's connection limit.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");

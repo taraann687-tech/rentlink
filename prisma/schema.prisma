@@ -51,6 +51,7 @@ model User {
   auditLogs            AuditLog[]
   reviewsGiven         Review[]              @relation("ReviewAuthor")
   reviewsReceived      Review[]              @relation("LandlordReviews")
+  otpCodes             OtpCode[]
 
   @@index([role])
   @@index([status])
@@ -398,6 +399,22 @@ model PropertyViewDaily {
 
   @@unique([propertyId, date])
   @@index([date])
+}
+
+/// One-time codes for SMS password reset (hashed, short-lived, rate-limited).
+model OtpCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 /// Tenant reviews of landlords (one per tenant per landlord).

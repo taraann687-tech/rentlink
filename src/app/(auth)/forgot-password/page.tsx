@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentUser, homeForRole } from "@/lib/auth";
+import { isSmsConfigured } from "@/server/sms";
 import { ForgotPasswordForm } from "@/components/forms/forgot-password-form";
 
 export const metadata: Metadata = {
@@ -50,7 +51,7 @@ export default async function ForgotPasswordPage() {
       </p>
 
       <div className="mt-7 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
-        <ForgotPasswordForm />
+        <ForgotPasswordForm smsEnabled={isSmsConfigured()} />
       </div>
     </div>
   );

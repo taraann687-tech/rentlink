@@ -1,5 +1,6 @@
 import "server-only";
 import prisma from "@/lib/prisma";
+import { sendPushToUser } from "@/lib/push";
 
 type NotificationInput = {
   type: "MESSAGE" | "VIEWING" | "LISTING" | "VERIFICATION" | "SYSTEM";
@@ -19,6 +20,12 @@ export async function notify(userId: string, input: NotificationInput) {
         body: input.body?.slice(0, 500),
         link: input.link,
       },
+    });
+    // Best-effort browser push to the user's subscribed devices.
+    await sendPushToUser(userId, {
+      title: input.title,
+      body: input.body?.slice(0, 140),
+      url: input.link,
     });
   } catch (error) {
     console.error("notify failed", error);

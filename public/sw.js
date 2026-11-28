@@ -5,6 +5,36 @@
 const SHELL = ["/", "/properties", "/about", "/contact", "/privacy", "/terms"];
 const CACHE = "rentlink-v1";
 
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    /* non-JSON payload */
+  }
+  const title = data.title || "RentLink Kenya";
+  const options = {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url: data.url || "/notifications" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/notifications";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) return client.focus().then(() => client.navigate(url));
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches

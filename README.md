@@ -87,6 +87,11 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
 - **Real response-time signals** — computed from each landlord's actual message history
   ("Usually replies within 2 hours"), shown on listings and profiles
 - **Landlord onboarding checklist** — a 4-step progress card (contact, listing, photos, verification)
+- **Real-time messaging** — SSE stream: replies in an open conversation appear without a page refresh
+- **Web push notifications** — PWA push for messages, viewings and saved-search matches (opt-in)
+- **Landlord trust score** (0–100) — transparent composite of verification, real response speed,
+  reviews and report history; shown on listings and profiles
+- **Listing health score** — per-listing completeness/staleness grade with fix suggestions
 - **Landlord analytics** — daily view tallies and a 14-day trend chart
 - **Bulk CSV import** — up to 100 listings per file, with template download
 - **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)

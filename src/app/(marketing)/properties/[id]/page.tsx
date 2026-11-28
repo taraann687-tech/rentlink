@@ -45,6 +45,7 @@ import {
 } from "@/lib/constants";
 import { formatDate, formatKes, timeAgo, whatsappLink } from "@/lib/utils";
 import { getLandlordResponseStats } from "@/lib/landlord-stats";
+import { getLandlordReputation } from "@/lib/reputation";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -113,7 +114,7 @@ export default async function PropertyDetailPage({ params }: Props) {
   const favoriteIds = await getFavoriteIds(user?.id);
   const favourited = favoriteIds.has(property.id);
 
-  const [similar, existingViewing, conversation, reviewStats, responseStats] = await Promise.all([
+  const [similar, existingViewing, conversation, reviewStats, responseStats, reputation] = await Promise.all([
     prisma.property.findMany({
       where: {
         id: { not: property.id },
@@ -148,6 +149,7 @@ export default async function PropertyDetailPage({ params }: Props) {
       _count: { _all: true },
     }).catch(() => ({ _avg: { rating: null }, _count: { _all: 0 } })),
     getLandlordResponseStats(property.landlordId),
+    getLandlordReputation(property.landlordId),
   ]);
 
   if (!isOwner) {
@@ -540,6 +542,13 @@ export default async function PropertyDetailPage({ params }: Props) {
               {responseStats.label && (
                 <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-canvas px-3 py-2 text-[11.5px] text-slate-600">
                   <Timer className="size-3.5 text-brand" /> {responseStats.label}
+                </p>
+              )}
+
+              {reputation.score !== null && (
+                <p className="mt-2 flex items-center justify-between rounded-xl bg-canvas px-3 py-2 text-[11.5px]">
+                  <span className="text-slate-500">Landlord trust score</span>
+                  <span className="font-bold text-ink">{reputation.score}/100</span>
                 </p>
               )}
 

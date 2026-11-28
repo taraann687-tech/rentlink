@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReplyForm } from "@/components/messages/reply-form";
 import { ScrollToBottom } from "@/components/messages/scroll-to-bottom";
+import { LiveMessagePoller } from "@/components/messages/live-message-poller";
 import { EmptyState } from "@/components/empty-state";
 import {
   attachUnreadCounts,
@@ -132,6 +133,7 @@ export async function MessagesView({
         <div className={cn("flex min-h-[520px] flex-col", !conversationId && "hidden lg:flex")}>
           {conversation ? (
             <>
+              <LiveMessagePoller conversationId={conversation.id} />
               <div className="flex items-center gap-3 border-b border-line px-4 py-3">
                 <Link
                   href={basePath}

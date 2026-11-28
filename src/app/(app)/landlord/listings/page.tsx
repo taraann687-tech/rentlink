@@ -19,6 +19,7 @@ import { requireRole } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { availabilityLabel, listingStatusLabel } from "@/lib/constants";
 import { formatDate, formatKes } from "@/lib/utils";
+import { listingHealth, healthLabel } from "@/lib/listing-health";
 import { deletePropertyAction, setAvailabilityAction } from "@/server/actions/properties";
 
 export const metadata: Metadata = { title: "My listings" };
@@ -52,7 +53,9 @@ export default async function LandlordListingsPage({
     orderBy: { createdAt: "desc" },
     include: {
       images: { take: 1, orderBy: { sortOrder: "asc" } },
-      _count: { select: { favorites: true, conversations: true, viewings: true } },
+      _count: {
+        select: { favorites: true, conversations: true, viewings: true, images: true },
+      },
     },
     take: 60,
   });
@@ -266,6 +269,24 @@ export default async function LandlordListingsPage({
                       <Badge tone={listing.listingStatus === "APPROVED" ? "brand" : "amber"}>
                         {listingStatusLabel(listing.listingStatus)}
                       </Badge>
+                      {(() => {
+                        const health = listingHealth(listing);
+                        const label = healthLabel(health.score);
+                        return (
+                          <span
+                            title={health.issues.join(" · ") || "Listing looks good"}
+                            className={
+                              label.tone === "green"
+                                ? "rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
+                                : label.tone === "amber"
+                                  ? "rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700"
+                                  : "rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700"
+                            }
+                          >
+                            {label.label} · {health.score}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>

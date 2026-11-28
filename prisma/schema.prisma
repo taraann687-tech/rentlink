@@ -52,6 +52,7 @@ model User {
   reviewsGiven         Review[]              @relation("ReviewAuthor")
   reviewsReceived      Review[]              @relation("LandlordReviews")
   otpCodes             OtpCode[]
+  pushSubscriptions    PushSubscription[]
 
   @@index([role])
   @@index([status])
@@ -399,6 +400,19 @@ model PropertyViewDaily {
 
   @@unique([propertyId, date])
   @@index([date])
+}
+
+/// Web-push notification subscriptions (per browser/device).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// One-time codes for SMS password reset (hashed, short-lived, rate-limited).

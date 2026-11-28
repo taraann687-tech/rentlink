@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { timeAgo } from "@/lib/utils";
 import { markAllReadAction } from "@/server/actions/reports";
+import { PushPrompt } from "@/components/push-prompt";
 
 export const metadata: Metadata = { title: "Notifications" };
 
@@ -59,6 +60,8 @@ export default async function NotificationsPage() {
           ) : undefined
         }
       />
+
+      <PushPrompt />
 
       {notifications.length === 0 ? (
         <EmptyState

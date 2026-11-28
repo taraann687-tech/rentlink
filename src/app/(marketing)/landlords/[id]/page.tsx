@@ -25,6 +25,7 @@ import { getFavoriteIds } from "@/lib/queries";
 import { propertyCardInclude } from "@/lib/types";
 import { formatDate, whatsappLink } from "@/lib/utils";
 import { getLandlordResponseStats } from "@/lib/landlord-stats";
+import { getLandlordReputation } from "@/lib/reputation";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -57,7 +58,7 @@ export default async function LandlordProfilePage({ params }: Props) {
 
   const profile = landlord.landlordProfile;
 
-  const [listings, reviews, favoriteIds, responseStats] = await Promise.all([
+  const [listings, reviews, favoriteIds, responseStats, reputation] = await Promise.all([
     prisma.property.findMany({
       where: { landlordId: id, deletedAt: null, listingStatus: "APPROVED" },
       include: propertyCardInclude,
@@ -71,6 +72,7 @@ export default async function LandlordProfilePage({ params }: Props) {
     }).catch(() => []),
     getFavoriteIds(me?.id),
     getLandlordResponseStats(id),
+    getLandlordReputation(id),
   ]);
 
   const responseLabel = responseStats.label ?? profile?.responseTime ?? null;
@@ -257,6 +259,34 @@ export default async function LandlordProfilePage({ params }: Props) {
 
           {/* Sidebar */}
           <aside className="space-y-4">
+            <Card className="p-5">
+              <h2 className="flex items-center justify-between font-display text-base font-semibold text-ink">
+                Trust score
+                {reputation.score !== null && (
+                  <span className="font-display text-lg font-extrabold text-brand">{reputation.score}/100</span>
+                )}
+              </h2>
+              {reputation.score === null ? (
+                <p className="mt-2 text-[12px] leading-5 text-slate-500">
+                  This landlord is new — scores appear as they verify, respond and receive reviews.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-[11.5px] font-semibold text-slate-500">{reputation.label}</p>
+                  <ul className="mt-3 space-y-1.5">
+                    {reputation.factors.map((factor) => (
+                      <li key={factor.label} className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <span className="text-slate-500">{factor.label}</span>
+                        <span className="font-medium text-ink">
+                          {factor.earned}/{factor.max}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
+
             <Card className="p-5">
               <h2 className="font-display text-base font-semibold text-ink">Contact</h2>
               <ul className="mt-3 space-y-2.5 text-[13px] text-slate-600">

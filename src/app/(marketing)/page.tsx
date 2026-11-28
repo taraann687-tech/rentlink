@@ -305,7 +305,7 @@ export default async function HomePage() {
             {popularTowns.slice(0, 10).map((town) => (
               <Link
                 key={town.name}
-                href={`/properties?town=${encodeURIComponent(town.name)}`}
+                href={`/rent/${encodeURIComponent(town.name.toLowerCase().replace(/\s+/g, "-"))}`}
                 className="group relative overflow-hidden rounded-xl border border-line bg-canvas p-4 transition hover:-translate-y-0.5 hover:border-brand/30 hover:bg-brand-50/60 hover:shadow-card"
               >
                 <div className="flex items-start justify-between">

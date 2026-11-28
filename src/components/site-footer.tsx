@@ -11,8 +11,8 @@ const columns = [
       { label: "Find a house", href: "/properties" },
       { label: "Bedsitters", href: "/properties?type=BEDSITTER" },
       { label: "2 bedroom houses", href: "/properties?type=TWO_BEDROOM" },
-      { label: "Houses in Ruiru", href: "/properties?town=Ruiru" },
-      { label: "Houses in Nairobi", href: "/properties?town=Nairobi" },
+      { label: "Houses in Ruiru", href: "/rent/ruiru" },
+      { label: "Houses in Nairobi", href: "/rent/nairobi" },
     ],
   },
   {

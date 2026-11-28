@@ -21,6 +21,7 @@ import {
   Home,
   Ruler,
   Star,
+  Timer,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import { InquiryDialog, ReportDialog, ViewingDialog } from "@/components/propert
 import { PropertyCard } from "@/components/property-card";
 import { PropertyMap } from "@/components/map/property-map";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ShareListing } from "@/components/property/share-listing";
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { getFavoriteIds, type MapPin as MapPinType } from "@/lib/queries";
@@ -42,6 +44,7 @@ import {
   townCentre,
 } from "@/lib/constants";
 import { formatDate, formatKes, timeAgo, whatsappLink } from "@/lib/utils";
+import { getLandlordResponseStats } from "@/lib/landlord-stats";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -110,7 +113,7 @@ export default async function PropertyDetailPage({ params }: Props) {
   const favoriteIds = await getFavoriteIds(user?.id);
   const favourited = favoriteIds.has(property.id);
 
-  const [similar, existingViewing, conversation, reviewStats] = await Promise.all([
+  const [similar, existingViewing, conversation, reviewStats, responseStats] = await Promise.all([
     prisma.property.findMany({
       where: {
         id: { not: property.id },
@@ -144,6 +147,7 @@ export default async function PropertyDetailPage({ params }: Props) {
       _avg: { rating: true },
       _count: { _all: true },
     }).catch(() => ({ _avg: { rating: null }, _count: { _all: 0 } })),
+    getLandlordResponseStats(property.landlordId),
   ]);
 
   if (!isOwner) {
@@ -332,12 +336,16 @@ export default async function PropertyDetailPage({ params }: Props) {
                     Deposit: {property.depositMonths > 0 ? `${property.depositMonths} month${property.depositMonths > 1 ? "s" : ""}` : "None"} · Service charge not included unless stated
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <FavoriteButton
                     propertyId={property.id}
                     initialFavorited={favourited}
                     isAuthenticated={Boolean(user)}
                     variant="inline"
+                  />
+                  <ShareListing
+                    title={property.title}
+                    url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/properties/${property.slug}`}
                   />
                   <ReportDialog propertyId={property.id} isAuthenticated={Boolean(user)} />
                 </div>
@@ -528,6 +536,12 @@ export default async function PropertyDetailPage({ params }: Props) {
                   <p className="text-[10.5px] uppercase tracking-wide text-slate-400">Joined</p>
                 </div>
               </div>
+
+              {responseStats.label && (
+                <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-canvas px-3 py-2 text-[11.5px] text-slate-600">
+                  <Timer className="size-3.5 text-brand" /> {responseStats.label}
+                </p>
+              )}
 
               {verified && (
                 <div className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50 p-3">

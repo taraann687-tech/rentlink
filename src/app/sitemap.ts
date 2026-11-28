@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import prisma from "@/lib/prisma";
 import { GUIDES } from "@/lib/guides";
+import { TOWN_SEO } from "@/lib/towns-seo";
 
 // Never query the database during `next build` — the build's parallel
 // prerenders would exhaust the pooler's connection limit.
@@ -25,6 +26,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const towns = TOWN_SEO.map((town) => ({
+    url: `${base}/rent/${town.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "daily" as const,
+    priority: 0.8,
+  }));
+
   const listings = await prisma.property.findMany({
     where: { deletedAt: null, listingStatus: "APPROVED" },
     select: { slug: true, updatedAt: true },
@@ -35,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticRoutes,
     ...guides,
+    ...towns,
     ...listings.map((listing) => ({
       url: `${base}/properties/${listing.slug}`,
       lastModified: listing.updatedAt,

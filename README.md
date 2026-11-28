@@ -81,6 +81,12 @@ components + Prisma + Leaflet/OpenStreetMap**, with a pluggable path to
   notifies the inviter and shows totals in Account settings
 - **SEO guides** at `/guides` — three long-form articles targeting Kenyan rental searches,
   with Article structured data and sitemap entries
+- **Location landing pages** at `/rent/<town>` — unique local copy, live listings, rent bands,
+  landmarks and structured data for all ten towns (plus a `/rent` index)
+- **WhatsApp share** on every listing (Kenyans share rentals in WhatsApp groups) with copy-link fallback
+- **Real response-time signals** — computed from each landlord's actual message history
+  ("Usually replies within 2 hours"), shown on listings and profiles
+- **Landlord onboarding checklist** — a 4-step progress card (contact, listing, photos, verification)
 - **Landlord analytics** — daily view tallies and a 14-day trend chart
 - **Bulk CSV import** — up to 100 listings per file, with template download
 - **WebP-compressed uploads** (sharp: resize to 1600px, ~70% lighter images)
@@ -440,6 +446,7 @@ rentlink-kenya/
 | `start`           | Serve the production build                                         |
 | `lint`            | ESLint                                                             |
 | `typecheck`       | `tsc --noEmit`                                                     |
+| `test`            | Vitest unit suite (validation, tokens, CSV, formatting)            |
 | `db:generate`     | Regenerate Prisma client                                           |
 | `db:push`         | Push schema to the database without migrations                     |
 | `db:local`        | Switch Prisma provider to SQLite + regenerate (dev default)       |

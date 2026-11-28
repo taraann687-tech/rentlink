@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Building2,
   CalendarClock,
+  Check,
   Eye,
   Mail,
   Plus,
@@ -35,8 +36,7 @@ export default async function LandlordDashboard() {
   const user = await requireRole("LANDLORD", "ADMIN");
 
   const [listings, conversations, pendingViewings, profile, viewsAggregate, unread, viewsDaily] =
-    await Promise.all([
-      prisma.property.findMany({
+    await Promise.all([      prisma.property.findMany({
         where: { landlordId: user.id, deletedAt: null },
         include: propertyCardInclude,
         orderBy: { createdAt: "desc" },
@@ -89,6 +89,44 @@ export default async function LandlordDashboard() {
     listings.length > 0
       ? Math.round(listings.reduce((sum, listing) => sum + listing.rent, 0) / listings.length)
       : 0;
+
+  // Onboarding checklist — helps new landlords know what "complete" looks like.
+  const photoCounts = await prisma.property.findMany({
+    where: { landlordId: user.id, deletedAt: null },
+    select: { id: true, _count: { select: { images: true } } },
+  });
+  const bestPhotoCount = photoCounts.reduce((max, row) => Math.max(max, row._count.images), 0);
+  const onboardingSteps = [
+    {
+      key: "contact",
+      label: "Add a phone / WhatsApp number",
+      hint: "Tenants can only contact you when a number is on file.",
+      done: Boolean(user.phone || profile?.whatsapp),
+      href: "/account",
+    },
+    {
+      key: "listing",
+      label: "Publish your first listing",
+      hint: "Photos, rent and an accurate location are the essentials.",
+      done: listings.length > 0,
+      href: "/landlord/properties/new",
+    },
+    {
+      key: "photos",
+      label: "Add at least 3 photos to a listing",
+      hint: "Listings with real photos get far more inquiries.",
+      done: bestPhotoCount >= 3,
+      href: "/landlord/listings",
+    },
+    {
+      key: "verified",
+      label: "Submit landlord verification",
+      hint: "The badge unlocks WhatsApp contact and builds trust.",
+      done: Boolean(profile?.verified),
+      href: "/account",
+    },
+  ];
+  const onboardingDone = onboardingSteps.filter((step) => step.done).length;
 
   // Fill a continuous 14-day series (missing days → 0) for the trend chart.
   const viewsByDate = new Map(viewsDaily.map((row) => [row.date, row._sum.count ?? 0]));
@@ -145,6 +183,63 @@ export default async function LandlordDashboard() {
             <Link href="/account">Request verification</Link>
           </Button>
         </div>
+      )}
+
+      {onboardingDone < onboardingSteps.length && (
+        <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-semibold text-ink">Get set up</h2>
+              <p className="text-[12px] text-slate-500">
+                {onboardingDone} of {onboardingSteps.length} steps complete — finish these to get
+                the most inquiries.
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold text-brand">
+              {Math.round((onboardingDone / onboardingSteps.length) * 100)}%
+            </span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-canvas">
+            <div
+              className="h-full rounded-full bg-brand transition-all"
+              style={{ width: `${(onboardingDone / onboardingSteps.length) * 100}%` }}
+            />
+          </div>
+          <ul className="mt-4 space-y-1">
+            {onboardingSteps.map((step) => (
+              <li key={step.key}>
+                <Link
+                  href={step.href}
+                  className="flex items-start gap-3 rounded-xl px-2 py-2.5 transition hover:bg-canvas"
+                >
+                  <span
+                    className={
+                      step.done
+                        ? "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white"
+                        : "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-line bg-white text-[10px] font-bold text-slate-400"
+                    }
+                  >
+                    {step.done ? <Check className="size-3" /> : "•"}
+                  </span>
+                  <span className="min-w-0">
+                    <span
+                      className={
+                        step.done
+                          ? "block text-[13px] font-medium text-slate-400 line-through"
+                          : "block text-[13px] font-medium text-ink"
+                      }
+                    >
+                      {step.label}
+                    </span>
+                    {!step.done && (
+                      <span className="mt-0.5 block text-[11.5px] text-slate-500">{step.hint}</span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

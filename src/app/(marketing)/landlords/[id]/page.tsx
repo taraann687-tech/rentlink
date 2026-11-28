@@ -24,6 +24,7 @@ import prisma from "@/lib/prisma";
 import { getFavoriteIds } from "@/lib/queries";
 import { propertyCardInclude } from "@/lib/types";
 import { formatDate, whatsappLink } from "@/lib/utils";
+import { getLandlordResponseStats } from "@/lib/landlord-stats";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -54,7 +55,9 @@ export default async function LandlordProfilePage({ params }: Props) {
   });
   if (!landlord) notFound();
 
-  const [listings, reviews, favoriteIds] = await Promise.all([
+  const profile = landlord.landlordProfile;
+
+  const [listings, reviews, favoriteIds, responseStats] = await Promise.all([
     prisma.property.findMany({
       where: { landlordId: id, deletedAt: null, listingStatus: "APPROVED" },
       include: propertyCardInclude,
@@ -67,12 +70,14 @@ export default async function LandlordProfilePage({ params }: Props) {
       orderBy: { createdAt: "desc" },
     }).catch(() => []),
     getFavoriteIds(me?.id),
+    getLandlordResponseStats(id),
   ]);
+
+  const responseLabel = responseStats.label ?? profile?.responseTime ?? null;
 
   const rating = reviews.length
     ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) * 10) / 10
     : null;
-  const profile = landlord.landlordProfile;
 
   // Review eligibility: a tenant with a real conversation and no review yet.
   const canReview = Boolean(
@@ -139,9 +144,9 @@ export default async function LandlordProfilePage({ params }: Props) {
               {profile?.bio && <p className="mt-4 max-w-2xl text-[13.5px] leading-6 text-slate-600">{profile.bio}</p>}
 
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-slate-500">
-                {profile?.responseTime && (
+                {responseLabel && (
                   <span className="flex items-center gap-1.5">
-                    <Timer className="size-3.5 text-brand" /> {profile.responseTime}
+                    <Timer className="size-3.5 text-brand" /> {responseLabel}
                   </span>
                 )}
                 <span className="flex items-center gap-1.5">

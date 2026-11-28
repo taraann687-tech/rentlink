@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homeForRole } from "@/lib/auth";
 import { RegisterForm } from "@/components/forms/register-form";
+import { GoogleButton } from "@/components/google-button";
 
 export const metadata: Metadata = {
   title: "Create your account",
@@ -34,6 +35,7 @@ export default async function RegisterPage({
 
       <div className="mt-7 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
         <RegisterForm initialRole={initialRole} defaultRef={defaultRef} />
+        <GoogleButton label="Sign up with Google" />
       </div>
     </div>
   );

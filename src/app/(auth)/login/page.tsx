@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, homeForRole } from "@/lib/auth";
 import { safeRedirectPath } from "@/lib/utils";
 import { LoginForm } from "@/components/forms/login-form";
+import { GoogleButton } from "@/components/google-button";
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
@@ -32,6 +33,14 @@ export default async function LoginPage({
 
       <div className="mt-7 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
         <LoginForm next={next} />
+        <GoogleButton />
+        {params.error && (
+          <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[12px] leading-5 text-red-700">
+            {params.error === "suspended"
+              ? "This account is suspended. Contact support@rentlink.co.ke."
+              : "Google sign-in didn't complete. Please try again or use your email and password."}
+          </p>
+        )}
       </div>
 
       <p className="mt-5 text-center text-[12.5px] text-slate-500">

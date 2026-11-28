@@ -98,7 +98,7 @@ export default async function LandlordPlansPage() {
             <PlanCheckout
               plan={plan}
               properties={properties}
-              configured={mpesaReady}
+              paymentReady={mpesaReady || Boolean(process.env.MPESA_TILL)}
             />
           </div>
         ))}

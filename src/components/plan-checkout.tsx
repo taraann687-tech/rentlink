@@ -15,15 +15,15 @@ type PlanOption = { id: string; name: string; price: number };
 export function PlanCheckout({
   plan,
   properties,
-  configured,
+  paymentReady,
 }: {
   plan: PlanOption;
   properties: Array<{ id: string; title: string }>;
-  configured: boolean;
+  paymentReady: boolean;
 }) {
   const [state, formAction] = useActionState(checkoutPlanAction, idleState);
 
-  if (!configured) {
+  if (!paymentReady) {
     const subject = encodeURIComponent(`RentLink plan enquiry: ${plan.name}`);
     return (
       <Button asChild className="mt-5 w-full" variant="outline">
@@ -54,11 +54,11 @@ export function PlanCheckout({
           />
         </div>
       )}
-      <SubmitButton className="w-full" pendingLabel="Sending prompt…">
-        <Smartphone className="size-4" /> Pay {formatKes(plan.price)} via M-Pesa
+      <SubmitButton className="w-full" pendingLabel="Starting payment…">
+        <Smartphone className="size-4" /> Pay {formatKes(plan.price)}
       </SubmitButton>
       <p className="text-center text-[10.5px] leading-4 text-slate-400">
-        You&apos;ll get a prompt on your phone — enter your M-Pesa PIN to confirm.
+        Complete the payment on your phone — your plan activates as soon as it's confirmed.
       </p>
     </form>
   );

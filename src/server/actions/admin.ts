@@ -195,6 +195,69 @@ export async function adminUserAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/users");
 }
 
+/**
+ * Admin: confirm a manual (Till / Paybill) payment and activate the plan.
+ * This is the Daraja-free revenue path — landlord pays your Till, quotes the
+ * M-Pesa reference, you confirm here, the entitlement activates.
+ */
+export async function adminConfirmSubscriptionAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const subscriptionId = String(formData.get("subscriptionId") ?? "");
+  const note = String(formData.get("note") ?? "").slice(0, 300);
+  if (!subscriptionId) return;
+
+  const subscription = await prisma.subscription.findUnique({
+    where: { id: subscriptionId },
+    select: { id: true, status: true, reference: true },
+  });
+  if (!subscription || subscription.status !== "PENDING") return;
+
+  const { activateSubscription } = await import("@/server/payments/subscriptions");
+
+  // Featured-listing purchases carry the property id in the reference.
+  const featuredPropertyId = subscription.reference?.startsWith("feature:")
+    ? subscription.reference.slice("feature:".length)
+    : undefined;
+
+  await activateSubscription({
+    subscriptionId: subscription.id,
+    reference: `manual:${note || "confirmed"}:${admin.email}`,
+    featuredPropertyId,
+  });
+
+  await audit({
+    actorId: admin.id,
+    action: "SUBSCRIPTION_CONFIRMED_MANUAL",
+    targetType: "Subscription",
+    targetId: subscriptionId,
+    meta: { note },
+  });
+
+  revalidatePath("/admin/revenue");
+  revalidatePath("/landlord/plans");
+}
+
+/** Admin: drop a pending subscription (payment never arrived). */
+export async function adminCancelSubscriptionAction(formData: FormData): Promise<void> {
+  const admin = await requireRole("ADMIN");
+  const subscriptionId = String(formData.get("subscriptionId") ?? "");
+  if (!subscriptionId) return;
+
+  const updated = await prisma.subscription.updateMany({
+    where: { id: subscriptionId, status: "PENDING" },
+    data: { status: "CANCELLED", reference: "cancelled-by-admin" },
+  });
+  if (updated.count > 0) {
+    await audit({
+      actorId: admin.id,
+      action: "SUBSCRIPTION_CANCELLED",
+      targetType: "Subscription",
+      targetId: subscriptionId,
+    });
+  }
+  revalidatePath("/admin/revenue");
+}
+
 /** Admin: approve or reject a landlord verification request. */
 export async function adminVerificationAction(formData: FormData): Promise<void> {
   const admin = await requireRole("ADMIN");

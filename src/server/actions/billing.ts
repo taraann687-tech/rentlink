@@ -6,6 +6,7 @@ import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { SUBSCRIPTION_PLANS } from "@/lib/constants";
+import { formatKes } from "@/lib/utils";
 import { isMpesaConfigured, expressStkPush, normaliseKenyanPhone } from "@/server/payments/mpesa";
 import { createPendingSubscription } from "@/server/payments/subscriptions";
 import { audit } from "@/lib/notify";
@@ -35,10 +36,11 @@ export async function checkoutPlanAction(
 ): Promise<ActionState> {
   const user = await requireRole("LANDLORD", "ADMIN");
 
-  if (!isMpesaConfigured()) {
+  const tillNumber = process.env.MPESA_TILL;
+  if (!isMpesaConfigured() && !tillNumber) {
     return {
       status: "error",
-      message: "M-Pesa payments are not enabled yet. Contact landlords@rentlink.co.ke for early access.",
+      message: "Payments aren't enabled yet. Contact landlords@rentlink.co.ke for early access.",
     };
   }
 
@@ -95,15 +97,29 @@ export async function checkoutPlanAction(
     description: `RentLink ${plan.name}`,
   });
 
-  if (!push.ok) {
-    // Roll back the pending row so the landlord can retry cleanly.
-    await prisma.subscription.delete({ where: { id: subscription.id } }).catch(() => {});
+  // No Daraja credentials? Fall back to Till/Paybill manual payment.
+  if (!isMpesaConfigured() || !push.ok) {
+    if (!tillNumber) {
+      await prisma.subscription.delete({ where: { id: subscription.id } }).catch(() => {});
+      return {
+        status: "error",
+        message: "Could not reach M-Pesa. Check the number and try again.",
+      };
+    }
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { provider: "MANUAL" },
+    });
+    await audit({
+      actorId: user.id,
+      action: "SUBSCRIPTION_CHECKOUT_MANUAL",
+      targetType: "Subscription",
+      targetId: subscription.id,
+      meta: { plan: plan.id, amount: plan.price, featuredPropertyId },
+    });
     return {
-      status: "error",
-      message:
-        push.error === "MPESA_NOT_CONFIGURED"
-          ? "M-Pesa is not configured yet."
-          : "Could not reach M-Pesa. Check the number and try again.",
+      status: "success",
+      message: `Pay ${formatKes(plan.price)} to Till ${tillNumber}, then tell us you've paid — we activate it right away.`,
     };
   }
 

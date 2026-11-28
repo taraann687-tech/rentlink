@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CreditCard, TrendingUp, Users, Wallet } from "lucide-react";
+import { ArrowRight, CheckCheck, CreditCard, TrendingUp, Users, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
@@ -10,6 +10,7 @@ import { requireRole } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { SUBSCRIPTION_PLANS } from "@/lib/constants";
 import { formatDate, formatKes } from "@/lib/utils";
+import { adminConfirmSubscriptionAction, adminCancelSubscriptionAction } from "@/server/actions/admin";
 
 export const metadata: Metadata = { title: "Revenue" };
 
@@ -50,6 +51,7 @@ export default async function AdminRevenuePage() {
 
   const settled = subscriptions.filter((subscription) => subscription.status !== "PENDING");
   const active = subscriptions.filter((subscription) => subscription.status === "ACTIVE");
+  const pendingSubscriptions = subscriptions.filter((subscription) => subscription.status === "PENDING");
   const lifetimeRevenue = settled.reduce((sum, subscription) => sum + subscription.amount, 0);
   const monthlyRecurring = active.reduce((sum, subscription) => sum + subscription.amount, 0);
   const payingLandlords = new Set(active.map((subscription) => subscription.userId)).size;
@@ -118,6 +120,61 @@ export default async function AdminRevenuePage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Pending checkouts — manual (Till) payments to confirm */}
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/40 p-5">
+        <h2 className="font-display text-base font-semibold text-ink">
+          Awaiting payment confirmation ({pendingCount})
+        </h2>
+        <p className="mt-0.5 text-[12px] leading-5 text-slate-500">
+          Landlords who chose the Till/Paybill path. Verify the M-Pesa payment arrived, then
+          confirm — the feature activates instantly.
+        </p>
+        {pendingSubscriptions.length === 0 ? (
+          <p className="mt-3 rounded-xl bg-white px-3.5 py-3 text-[12px] text-slate-500">
+            Nothing waiting. New Till payments will appear here.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {pendingSubscriptions.map((subscription) => (
+              <li key={subscription.id} className="rounded-xl border border-line bg-white p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-ink">
+                      {subscription.plan.replaceAll("_", " ").toLowerCase()}
+                    </p>
+                    <p className="truncate text-[11.5px] text-slate-400">
+                      {subscription.user.email} · requested {formatDate(subscription.createdAt)}
+                    </p>
+                  </div>
+                  <span className="font-display text-[14px] font-bold text-ink">
+                    {formatKes(subscription.amount)}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                  <form action={adminConfirmSubscriptionAction} className="flex min-w-0 flex-1 items-center gap-2">
+                    <input type="hidden" name="subscriptionId" value={subscription.id} />
+                    <input
+                      name="note"
+                      placeholder="M-Pesa reference (optional)"
+                      className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5 text-[12px] focus:border-brand focus:outline-none"
+                    />
+                    <Button type="submit" size="sm">
+                      <CheckCheck className="size-3.5" /> Confirm paid
+                    </Button>
+                  </form>
+                  <form action={adminCancelSubscriptionAction}>
+                    <input type="hidden" name="subscriptionId" value={subscription.id} />
+                    <Button type="submit" size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">
+                      Cancel
+                    </Button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Recent payments */}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
-  "buildCommand": "node scripts/use-db.mjs postgresql && prisma migrate deploy && prisma generate && next build",
+  "buildCommand": "node scripts/use-db.mjs postgresql && DATABASE_URL=\"$MIGRATE_DATABASE_URL\" prisma migrate deploy && prisma generate && next build",
   "crons": [
     {
       "path": "/api/cron/cleanup",

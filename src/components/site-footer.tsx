@@ -18,7 +18,7 @@ const columns = [
   {
     title: "For landlords",
     links: [
-      { label: "List your property", href: "/register?role=LANDLORD" },
+      { label: "List your property", href: "/for-landlords" },
       { label: "Landlord dashboard", href: "/landlord" },
       { label: "Pricing & plans", href: "/landlord/plans" },
       { label: "Verification", href: "/about#verification" },

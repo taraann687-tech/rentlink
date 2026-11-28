@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-  const staticRoutes = ["", "/properties", "/guides", "/about", "/contact", "/privacy", "/terms"].map(
+  const staticRoutes = ["", "/properties", "/for-landlords", "/guides", "/about", "/contact", "/privacy", "/terms"].map(
     (route) => ({
       url: `${base}${route}`,
       lastModified: new Date(),

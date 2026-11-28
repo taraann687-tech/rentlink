@@ -39,7 +39,7 @@ import { logoutAction } from "@/server/actions/auth";
 const navLinks = [
   { label: "Find a house", href: "/properties", icon: <Search className="size-4" /> },
   { label: "How it works", href: "/#how-it-works", icon: <Compass className="size-4" /> },
-  { label: "For landlords", href: "/about#landlords", icon: <Building2 className="size-4" /> },
+  { label: "For landlords", href: "/for-landlords", icon: <Building2 className="size-4" /> },
   { label: "About", href: "/about", icon: <Info className="size-4" /> },
   { label: "Contact", href: "/contact", icon: <Phone className="size-4" /> },
 ];

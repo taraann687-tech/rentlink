@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Star,
   UserRound,
+  Wallet,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -53,6 +54,7 @@ function navFor(role: string, unread: number, pendingViewings: number): NavItem[
       { label: "Reports", href: "/admin/reports", icon: ShieldCheck },
       { label: "Verifications", href: "/admin/verifications", icon: BadgeCheck },
       { label: "Inbox", href: "/admin/inbox", icon: Mail },
+      { label: "Revenue", href: "/admin/revenue", icon: Wallet },
       { label: "Categories", href: "/admin/categories", icon: Settings },
       { label: "Audit log", href: "/admin/audit", icon: ScrollText },
     ];

@@ -437,6 +437,25 @@ rentlink-kenya/
 
 ---
 
+## Engineering practices
+
+- **CI gate** — `.github/workflows/ci.yml` runs typecheck, the Vitest unit suite, the production
+  build and the Playwright E2E suite on every push/PR. Turn on *Settings → Branches → Protect
+  `main` → Require status checks* in GitHub to stop red code from reaching production. To let CI
+  deploy, add a `VERCEL_TOKEN` repository secret; otherwise Vercel's Git integration deploys.
+- **Versioned migrations** — production schema changes live in `prisma/migrations/` and are
+  applied automatically with `prisma migrate deploy` during the Vercel build. The baseline is
+  idempotent, so it could be adopted on top of the original `db push` database. Local
+  development keeps using `db push` against SQLite; regenerate the baseline with
+  `node scripts/make-baseline-migration.mjs` only if the schema is reset from scratch.
+- **Data rights** — Account settings → *Your data & privacy* lets users download a JSON copy of
+  their data and permanently delete their account (password re-authentication required), as
+  promised in the privacy policy (Kenya DPA, 2019).
+- **Tests** — `npm test` (unit) and `npm run test:e2e` (Playwright, needs a seeded database:
+  `npm run setup` then `npm run build`).
+
+---
+
 ## Scripts reference
 
 | npm script        | What it does                                                       |
@@ -447,6 +466,7 @@ rentlink-kenya/
 | `lint`            | ESLint                                                             |
 | `typecheck`       | `tsc --noEmit`                                                     |
 | `test`            | Vitest unit suite (validation, tokens, CSV, formatting)            |
+| `test:e2e`        | Playwright E2E (public journeys + auth, needs a seeded DB)         |
 | `db:generate`     | Regenerate Prisma client                                           |
 | `db:push`         | Push schema to the database without migrations                     |
 | `db:local`        | Switch Prisma provider to SQLite + regenerate (dev default)       |

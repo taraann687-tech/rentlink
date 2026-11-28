@@ -37,5 +37,10 @@ yarn-error.log*
 next-env.d.ts
 tsconfig.tsbuildinfo
 
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
 .vercel
 .env*

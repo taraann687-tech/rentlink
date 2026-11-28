@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Clock, Gift, Mail, ShieldCheck, Upload } from "lucide-react";
+import { BadgeCheck, Clock, Download, Gift, Mail, ShieldCheck, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { ProfileForm } from "@/components/forms/profile-form";
 import { PasswordForm } from "@/components/forms/password-form";
+import { DeleteAccountDialog } from "@/components/forms/delete-account-dialog";
 import { requireUser } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { formatDate } from "@/lib/utils";
@@ -79,6 +81,27 @@ export default async function AccountPage() {
             <div className="mt-4">
               <PasswordForm />
             </div>
+          </section>
+
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+            <h2 className="font-display text-base font-semibold text-ink">Your data &amp; privacy</h2>
+            <p className="mt-0.5 text-[12.5px] leading-6 text-slate-500">
+              Download a copy of everything we hold about you, or permanently close your account —
+              in line with the Kenya Data Protection Act, 2019.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href="/api/account/export" download>
+                  <Download className="size-3.5" /> Download my data
+                </a>
+              </Button>
+              <DeleteAccountDialog
+                requiresPassword={!record.passwordHash.startsWith("google-oauth:")}
+              />
+            </div>
+            <p className="mt-2.5 text-[11px] text-slate-400">
+              Account deletion is permanent and removes your listings, messages and photos.
+            </p>
           </section>
         </div>
 

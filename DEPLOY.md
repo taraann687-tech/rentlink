@@ -103,11 +103,15 @@ npx tsx prisma/seed.ts    # OPTIONAL — only if you want demo listings in prod
 ## Step 4 — deploy on Vercel
 
 1. **vercel.com → Add New → Project → Import** the `rentlink-kenya` repo.
-2. Framework preset **Next.js** is auto-detected. Build `node scripts/use-db.mjs postgresql && prisma generate && next build`
-   is set by the repo's `vercel.json` (it flips the Prisma provider to PostgreSQL for the build
-   without touching your committed schema), Output `Next.js`. Region: **Frankfurt (fra1)** — also
+2. Framework preset **Next.js** is auto-detected. Build `node scripts/use-db.mjs postgresql && prisma migrate deploy && prisma generate && next build`
+   is set by the repo's `vercel.json` (it flips the Prisma provider to PostgreSQL, applies versioned
+   migrations, then builds), Output `Next.js`. Region: **Frankfurt (fra1)** — also
    set in `vercel.json`. If your Supabase project is in a different region (e.g. Ireland), change
    `regions` to the closest Vercel region or leave the default.
+
+   > **Migration safety:** `prisma/migrations/0001_baseline` is idempotent, so it applied cleanly on
+   > top of the original `db push` database and is recorded as applied. Future schema changes go in
+   > new migration folders (generate with `prisma migrate diff` against a Postgres URL).
 3. Add these **Environment Variables** (both Preview and Production):
 
    ```
@@ -164,6 +168,9 @@ like `app.rentlink.co.ke`). Update the DNS CNAME at your registrar to point at
 
 - [x] **Rotated production secrets**: fresh `AUTH_SECRET` + `CRON_SECRET`; seeded demo
       passwords rotated and the seeded admin suspended (owner account holds ADMIN).
+- [ ] **CI gate**: in GitHub → Settings → Branches, protect `main` and require the `CI` checks.
+      Add a `VERCEL_TOKEN` repository secret if you want CI to deploy (otherwise Vercel's Git
+      integration deploys on push).
 - [ ] Add the free keys to activate what is already wired: `RESEND_API_KEY`/`RESEND_FROM`
       (email), `UPSTASH_REDIS_REST_URL`/`TOKEN` (distributed rate limits), `SENTRY_DSN` (monitoring).
 - [ ] Confirm the two Vercel Crons (`/api/cron/cleanup` 03:00, `/api/cron/alerts` 09:00) run —
